@@ -1,4 +1,4 @@
-package com.example.juntavecinal_grupox
+package com.example.juntavecinal_grupox.ui
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
