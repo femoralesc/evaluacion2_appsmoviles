@@ -9,13 +9,6 @@ data class Reserva(
     val estado: EstadoReserva
 )
 
-enum class EstadoReserva(val etiqueta: String) {
-    PENDIENTE("Pendiente"),
-    APROBADA("Aprobada"),
-    RECHAZADA("Rechazada"),
-    CANCELADA("Cancelada")
-}
-
 // Cada hora identifica un bloque de una hora en la sede.
 val bloquesHorarios = listOf("09:00", "11:00", "13:00", "15:00", "16:00", "18:30")
 

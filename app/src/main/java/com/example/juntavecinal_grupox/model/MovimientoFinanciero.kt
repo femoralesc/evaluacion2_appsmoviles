@@ -9,8 +9,3 @@ data class MovimientoFinanciero(
     val tipo: TipoMovimiento,
     val idReserva: String? = null
 )
-
-enum class TipoMovimiento(val etiqueta: String) {
-    INGRESO("Ingreso"),
-    GASTO("Gasto")
-}
