@@ -40,6 +40,8 @@ Para ejecutar el paquete generado:
 
 El diseño inicial de los tres microservicios, sus datos, permisos y contratos está en [Arquitectura del backend](documentacion/ArquitecturaBackend.md). Describe el comportamiento previsto; solo la base de Reservas está implementada actualmente.
 
+La primera migración de PostgreSQL ya está aplicada en Supabase. Su estructura, permisos y verificación están en [Base de datos](supabase/LEEME.md). La integración de GitHub debe usar `backend` como directorio de trabajo para encontrar `supabase/`.
+
 Las clases propias tendran nombres en espanol. Al implementar las operaciones se separaran los controladores en `controlador/`, las reglas en `servicio/`, los modelos y DTO en `model/` y el acceso a datos en `repository/`. Las carpetas se crearan al agregar su contenido.
 
 ## Proximas etapas
