@@ -1,0 +1,38 @@
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### Archivos locales de Spring Tools ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### Configuracion local de Visual Studio Code ###
+.vscode/
+
+### Credenciales y configuracion privada ###
+.env
+.env.*
+!.env.ejemplo
+src/main/resources/application-local.properties
