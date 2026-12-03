@@ -12,7 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
-import com.example.juntavecinal_grupox.model.interpretarMontoEnPesos
+import com.example.juntavecinal_grupox.model.Monto
 import com.example.juntavecinal_grupox.ui.componentes.EstadoVacio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -170,11 +170,11 @@ private fun TarjetaReserva(
                     var monto by rememberSaveable { mutableStateOf("") }
                     var intentoGuardar by rememberSaveable { mutableStateOf(false) }
                     var errorPago by rememberSaveable { mutableStateOf<String?>(null) }
-                    val pesos = interpretarMontoEnPesos(monto)
+                    val pesos = Monto.desdeTexto(monto)?.valorEnPesos
 
                     fun guardarPago() {
                         if (!mostrarDialogo) return
-                        val montoAlGuardar = interpretarMontoEnPesos(monto)
+                        val montoAlGuardar = Monto.desdeTexto(monto)?.valorEnPesos
                         intentoGuardar = true
                         if (montoAlGuardar == null) return
                         if (alRegistrarPago(reserva.id, montoAlGuardar)) mostrarDialogo = false

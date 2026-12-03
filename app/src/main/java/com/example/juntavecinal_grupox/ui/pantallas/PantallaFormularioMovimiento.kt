@@ -28,7 +28,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.juntavecinal_grupox.model.TipoMovimiento
-import com.example.juntavecinal_grupox.model.interpretarMontoEnPesos
+import com.example.juntavecinal_grupox.model.Monto
 import com.example.juntavecinal_grupox.ui.componentes.TituloSeccion
 
 @Composable
@@ -44,11 +44,11 @@ fun PantallaFormularioMovimiento(
     var intentoEnviar by rememberSaveable { mutableStateOf(false) }
     var mensajeError by rememberSaveable { mutableStateOf<String?>(null) }
     val foco = LocalFocusManager.current
-    val montoNumerico = interpretarMontoEnPesos(monto)
+    val montoNumerico = Monto.desdeTexto(monto)?.valorEnPesos
 
     fun enviar() {
         if (guardado) return
-        val montoAlEnviar = interpretarMontoEnPesos(monto)
+        val montoAlEnviar = Monto.desdeTexto(monto)?.valorEnPesos
         intentoEnviar = true
         mensajeError = null
         if (titulo.isBlank() || categoria.isBlank() || montoAlEnviar == null) return
