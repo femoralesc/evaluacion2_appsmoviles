@@ -38,11 +38,13 @@ Para ejecutar el paquete generado:
 
 ## Organizacion prevista
 
+El diseño inicial de los tres microservicios, sus datos, permisos y contratos está en [Arquitectura del backend](documentacion/ArquitecturaBackend.md). Describe el comportamiento previsto; solo la base de Reservas está implementada actualmente.
+
 Las clases propias tendran nombres en espanol. Al implementar las operaciones se separaran los controladores en `controlador/`, las reglas en `servicio/`, los modelos y DTO en `model/` y el acceso a datos en `repository/`. Las carpetas se crearan al agregar su contenido.
 
 ## Proximas etapas
 
-1. Definir los limites de los microservicios: reservas y finanzas son candidatos a servicios separados. Definir tambien quien administra usuarios, permisos y avisos.
+1. Diseño inicial documentado: Usuarios administra perfiles, sesiones y avisos; Reservas administra solicitudes y disponibilidad; Finanzas administra movimientos y pagos. Consultar el documento de arquitectura antes de implementar.
 2. Crear el proyecto de Supabase y elegir la region. Obtener desde Connect la configuracion PostgreSQL; para una red IPv4 se puede usar Session pooler. Configurar las credenciales mediante variables de entorno locales, sin subirlas al repositorio.
 3. Disenar las tablas, relaciones y migraciones. Agregar Spring Data JPA, el controlador PostgreSQL y migraciones versionadas al implementar la persistencia. Separar los datos de cada servicio y definir los permisos de acceso.
 4. Implementar y probar las operaciones de reservas, autorizacion por rol y validaciones; luego conectar Android.
