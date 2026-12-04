@@ -1,4 +1,4 @@
-param([string]$Dispositivo,[string]$RutaSdk = $env:ANDROID_HOME)
+﻿param([string]$Dispositivo,[string]$RutaSdk = $env:ANDROID_HOME)
 $ErrorActionPreference = 'Stop'
 if(-not $RutaSdk) { $RutaSdk = Join-Path $env:LOCALAPPDATA 'Android/Sdk' }
 $adb = Join-Path $RutaSdk 'platform-tools/adb.exe'

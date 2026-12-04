@@ -1,5 +1,7 @@
 # APK firmado: instalación y demostración
 
+Para la presentación desde el notebook de marti, sigue la [guía paso a paso para el teléfono](PresentacionTelefono.md). Las comprobaciones realizadas con los servicios reales están en [Resultados del notebook](ResultadosNotebook.md).
+
 ## Archivo que se comparte
 
 La entrega descargable se encuentra en `entregables/apk/junta-vecinal-telefono.apk`. Esta carpeta se versiona para que el compañero pueda descargar el APK desde GitHub después del commit y push. El directorio temporal `app/build/` sigue excluido de Git.
@@ -141,7 +143,9 @@ Un APK específico de emulador se genera con `-Destino Emulador` y se guarda com
 
 La variante de evaluación admite HTTP solo hacia localhost o direcciones IPv4 privadas mediante la validación del cliente. Su excepción de red se limita a la configuración de evaluación; no añade una excepción HTTP a `release`.
 
-## Verificación de esta entrega
+## Verificación inicial de la entrega
+
+La entrega local se actualizó después de una prueba adicional contra los microservicios reales desde el emulador. Incorpora la recuperación de conexiones de lectura y conserva el certificado original. Su huella actual y las 70 pruebas unitarias correctas están en [Resultados del notebook](ResultadosNotebook.md). El registro siguiente corresponde al APK inicial.
 
 El 4 de diciembre de 2026 se generó y verificó con `apksigner` el APK de 14.740.082 bytes, con certificado propio y sin depuración habilitada. Se instaló como aplicación normal en un emulador Android 17 y se comprobó mediante su interfaz el inicio de sesión, la carga de datos, la selección de fecha, el aviso de un feriado de la API real, la creación de una reserva, la lectura del aviso y el cierre de sesión. Para Usuarios, Reservas, Finanzas y avisos se usaron servidores simulados en el computador, conectados a los puertos del dispositivo mediante `adb reverse`; esta comprobación no creó datos en Supabase.
 

@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('TelefonoUsb','TelefonoWifi','Emulador','ServidorHttps')][string]$Destino = 'TelefonoUsb',
     [string]$DireccionBackend,
     [string]$UrlUsuarios,
@@ -8,6 +8,16 @@ param(
     [string]$RutaSdk = $env:ANDROID_HOME
 )
 $ErrorActionPreference = 'Stop'
+function EjecutarHerramientaSdk {
+    param([string]$Ruta,[string[]]$Argumentos,[string]$MensajeError)
+    if(-not (Test-Path -LiteralPath $Ruta)) { throw 'No se encontró una herramienta del SDK requerida para verificar el APK.' }
+    # Windows PowerShell convierte los avisos de stderr de Java en errores nativos.
+    # La salida se conserva y el éxito se decide por el código real del proceso.
+    $ErrorActionPreference = 'Continue'
+    $salida = @(& $Ruta @Argumentos 2>&1)
+    if($LASTEXITCODE -ne 0) { throw $MensajeError }
+    return $salida
+}
 $raizProyecto = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if(-not $RutaJava) { $RutaJava = Join-Path $env:ProgramFiles 'Android/Android Studio/jbr' }
 if(-not $RutaSdk) { $RutaSdk = Join-Path $env:LOCALAPPDATA 'Android/Sdk' }
@@ -53,11 +63,12 @@ try {
     & .\gradlew.bat @argumentosGradle
     if($LASTEXITCODE -ne 0) { throw 'Falló la compilación del APK firmado.' }
     $origenApk = Join-Path $raizProyecto 'app/build/outputs/apk/evaluacion/app-evaluacion.apk'
-    $verificacion = & (Join-Path $herramientasSdk.FullName 'apksigner.bat') verify --verbose --print-certs $origenApk 2>&1
-    if($LASTEXITCODE -ne 0) { throw 'La firma del APK no es válida.' }
+    $verificacion = EjecutarHerramientaSdk -Ruta (Join-Path $herramientasSdk.FullName 'apksigner.bat') `
+        -Argumentos @('verify','--verbose','--print-certs',$origenApk) -MensajeError 'La firma del APK no es válida.'
     if(($verificacion -join "`n") -match 'CN=Android Debug') { throw 'El APK utiliza una firma de desarrollo.' }
-    $datosApk = & (Join-Path $herramientasSdk.FullName 'aapt.exe') dump badging $origenApk 2>&1
-    if($LASTEXITCODE -ne 0 -or ($datosApk -join "`n") -match 'application-debuggable') { throw 'No se pudo verificar el APK o la aplicación es depurable.' }
+    $datosApk = EjecutarHerramientaSdk -Ruta (Join-Path $herramientasSdk.FullName 'aapt.exe') `
+        -Argumentos @('dump','badging',$origenApk) -MensajeError 'No se pudo verificar el APK.'
+    if(($datosApk -join "`n") -match 'application-debuggable') { throw 'La aplicación es depurable.' }
     $metadatos = Get-Content -LiteralPath (Join-Path $raizProyecto 'app/build/outputs/apk/evaluacion/output-metadata.json') -Raw | ConvertFrom-Json
     $nombreApk = if($Destino -eq 'Emulador') { 'junta-vecinal-emulador.apk' } else { 'junta-vecinal-telefono.apk' }
     $carpetaEntrega = Join-Path $raizProyecto 'entregables/apk'

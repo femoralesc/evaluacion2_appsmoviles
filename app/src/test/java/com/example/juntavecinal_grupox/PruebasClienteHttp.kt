@@ -7,6 +7,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.*
 import org.junit.Assert.*
 import com.google.gson.JsonObject
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class PruebasClienteHttp {
     private lateinit var servidor: HttpServer
@@ -44,5 +48,75 @@ class PruebasClienteHttp {
         servidor.createContext("/api/v1/prueba") { val respuesta="Respuesta no válida".toByteArray();it.sendResponseHeaders(200,respuesta.size.toLong());it.responseBody.use { cuerpo->cuerpo.write(respuesta) } }
         try { cliente.solicitar(ServicioBackend.USUARIOS,"GET","/api/v1/prueba");fail() }
         catch(error: FalloApi) { assertEquals("RESPUESTA_INVALIDA",error.codigo) }
+    }
+    @Test fun recuperaUnaLecturaSiSeCierraLaConexionReutilizada() = runTest {
+        ServerSocket(0,1,java.net.InetAddress.getByName("127.0.0.1")).use { puerto ->
+            puerto.soTimeout=5000
+            val ejecutor=Executors.newSingleThreadExecutor()
+            val atencion=ejecutor.submit {
+                puerto.accept().use { conexion ->
+                    conexion.soTimeout=5000
+                    val entrada=conexion.getInputStream().bufferedReader()
+                    leerCabecera(entrada)
+                    responderCorrectamente(conexion)
+                    // Simula un intermediario que cierra el socket al recibir otra lectura.
+                    leerCabecera(entrada)
+                }
+                puerto.accept().use { conexion ->
+                    conexion.soTimeout=5000
+                    leerCabecera(conexion.getInputStream().bufferedReader())
+                    responderCorrectamente(conexion)
+                }
+            }
+            try {
+                val base="http://127.0.0.1:${puerto.localPort}"
+                val transporte=ClienteHttp(ConfiguracionBackend(base,base,base,true))
+                assertTrue(transporte.solicitar(ServicioBackend.RESERVAS,"GET","/api/v1/prueba").get("correcta").asBoolean)
+                assertTrue(transporte.solicitar(ServicioBackend.RESERVAS,"GET","/api/v1/prueba").get("correcta").asBoolean)
+                atencion.get(5,TimeUnit.SECONDS)
+            } finally { ejecutor.shutdownNow() }
+        }
+    }
+    @Test fun noRepiteUnaEscrituraCuandoSePierdeLaRespuesta() = runTest {
+        ServerSocket(0,1,java.net.InetAddress.getByName("127.0.0.1")).use { puerto ->
+            puerto.soTimeout=5000
+            val ejecutor=Executors.newSingleThreadExecutor()
+            val atencion=ejecutor.submit {
+                puerto.accept().use { conexion ->
+                    conexion.soTimeout=5000
+                    val entrada=conexion.getInputStream().bufferedReader()
+                    leerCabecera(entrada)
+                    responderCorrectamente(conexion)
+                    val escritura=leerCabecera(entrada)
+                    assertTrue(escritura.startsWith("POST "))
+                    // La respuesta se pierde después de recibir la escritura.
+                }
+            }
+            try {
+                val base="http://127.0.0.1:${puerto.localPort}"
+                val transporte=ClienteHttp(ConfiguracionBackend(base,base,base,true))
+                transporte.solicitar(ServicioBackend.RESERVAS,"GET","/api/v1/prueba")
+                try {
+                    transporte.solicitar(ServicioBackend.RESERVAS,"POST","/api/v1/prueba",JsonObject())
+                    fail("Una escritura sin respuesta debe requerir una consulta antes de reintentar.")
+                } catch(error: FalloApi) { assertEquals("RESULTADO_DESCONOCIDO",error.codigo) }
+                atencion.get(5,TimeUnit.SECONDS)
+                puerto.soTimeout=300
+                try { puerto.accept().use { fail("La escritura no debe enviarse por otra conexión automáticamente.") } }
+                catch(esperado: java.net.SocketTimeoutException) { }
+            } finally { ejecutor.shutdownNow() }
+        }
+    }
+    private fun leerCabecera(entrada: java.io.BufferedReader): String {
+        val primera=entrada.readLine() ?: error("No se recibió la solicitud HTTP.")
+        while(true) { val linea=entrada.readLine(); if(linea==null || linea.isEmpty()) break }
+        return primera
+    }
+    private fun responderCorrectamente(conexion: Socket) {
+        val cuerpo="{\"correcta\":true}"
+        conexion.getOutputStream().apply {
+            write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${cuerpo.toByteArray().size}\r\nConnection: keep-alive\r\n\r\n$cuerpo".toByteArray())
+            flush()
+        }
     }
 }

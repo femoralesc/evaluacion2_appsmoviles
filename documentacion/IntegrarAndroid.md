@@ -52,6 +52,34 @@ HTTP local se permite en las variantes de desarrollo y evaluación. El cliente v
 
 La app apunta a Android 17/API 37. Cuando el servidor está en la red local y el dispositivo usa esa versión o una superior, solicita el permiso de red local antes del acceso. Si se rechaza, explica por qué no puede conectarse. En versiones anteriores no solicita ese permiso. Los textos de entrada y las contraseñas no se guardan en los archivos de configuración de Android.
 
+## Probar el APK firmado en el emulador con el backend real
+
+El 4 de diciembre de 2026 se comprobó este recorrido con los tres microservicios reales y una solicitud persistida en Supabase. Los [resultados del notebook](ResultadosNotebook.md) registran la corrección de red, las pruebas y el identificador de la solicitud. Esta prueba es independiente del escenario posterior con servidores simulados.
+
+1. Inicia los tres servicios con `herramientas/IniciarBackend.ps1` y comprueba su salud con `herramientas/ComprobarBackend.ps1`, siguiendo la [guía del notebook](PresentacionTelefono.md).
+2. Abre el emulador desde Device Manager de Android Studio. En este notebook existe `Medium_Phone_API_37.0`. Si no arranca correctamente, el siguiente comando reproduce el arranque en frío que funcionó:
+
+```powershell
+Start-Process -FilePath "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -WindowStyle Normal -ArgumentList '-avd Medium_Phone_API_37.0 -no-snapshot -gpu swiftshader -feature -Vulkan -no-boot-anim'
+```
+
+3. Espera a que Android termine de iniciar. Desde la raíz del repositorio, conecta e instala el APK existente:
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb devices -l
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\herramientas\ConectarTelefono.ps1 -Dispositivo emulator-5554 -RutaSdk "$env:LOCALAPPDATA\Android\Sdk"
+& $adb -s emulator-5554 install -r .\entregables\apk\junta-vecinal-telefono.apk
+& $adb -s emulator-5554 shell am start -n com.example.juntavecinal_grupox.evaluacion/com.example.juntavecinal_grupox.ui.ActividadPrincipal
+```
+
+Si `devices -l` muestra otro identificador, sustituye `emulator-5554` por ese valor en los comandos. El parámetro explícito permite utilizar el script de conexión con un emulador.
+
+4. Autoriza el acceso a la red local si Android lo solicita. Inicia sesión con una cuenta real, consulta Reservas y Transparencia y prueba una solicitud con un motivo único de evaluación.
+5. Comprueba su fila en Supabase mediante el `SELECT` de la [guía de presentación](PresentacionTelefono.md). Las operaciones de este recorrido crean datos reales.
+
+El APK firmado apunta a localhost y usa las tres redirecciones ADB también en el emulador. La variante `debug` descrita antes utiliza `10.0.2.2` de forma directa. El ensayo en un teléfono físico se comprueba por separado.
+
 ## Sesión y estado
 
 La sesión se persiste cifrada en el dispositivo y se renueva al recibir 401. Un bloqueo coordina las renovaciones concurrentes para que utilicen un único token renovado. Si la renovación es rechazada, la app vuelve al acceso. Al actualizar datos también se consulta el perfil vigente; un cambio de rol retira los datos anteriores y un perfil inactivo cierra la sesión local.
@@ -114,7 +142,7 @@ En otra terminal, desde la raíz y con el emulador iniciado:
 
 El escenario usa exclusivamente `vecino` y `clave-prueba`, definidos en el servidor simulado; no son cuentas reales. Comprueba acceso, una solicitud, su aparición en Reservas, la lectura de un aviso y el cierre de sesión. Concede el permiso de red local únicamente a la aplicación bajo prueba en el emulador. Sin `apiSimulada=true`, el escenario se omite. Detén el servidor simulado con Ctrl+C al finalizar; sus datos solo existen en memoria.
 
-La validación de reglas de negocio y PostgreSQL corresponde además a las pruebas del backend. El escenario de interfaz utiliza respuestas simuladas; la comprobación con las cuentas reales consulta y rechaza escrituras. No se ha creado una reserva válida por HTTP contra Supabase desde el dispositivo en esta etapa.
+La validación de reglas de negocio y PostgreSQL corresponde además a las pruebas del backend. El escenario automático de interfaz utiliza respuestas simuladas; la comprobación JVM con las cuentas reales consulta y rechaza escrituras. La prueba manual posterior con el APK firmado sí creó una solicitud desde el emulador y confirmó su fila en Supabase, según el registro del notebook.
 
 ## Resultado de la verificación
 
