@@ -2,6 +2,8 @@
 
 Base descargada de Spring Initializr para comenzar el desarrollo por etapas. El primer servicio es `servicio-reservas`; por ahora arranca y expone su salud, sin operaciones de negocio ni conexion a Supabase. Tener este primer servicio no significa que la arquitectura de microservicios este terminada.
 
+También está implementado el [servicio de Usuarios](servicio-usuarios/LEEME.md), con sesiones, consulta de perfiles y pruebas. La conexión a PostgreSQL y las sesiones reales de Vecino, Directiva y Tesorería están verificadas. Queda pendiente desactivar el registro público remoto; los pasos están en [Configurar Usuarios](documentacion/ConfigurarServicioUsuarios.md).
+
 ## Herramientas
 
 - Spring Boot 4.2.0 estable.
@@ -52,7 +54,7 @@ Las clases propias tendran nombres en espanol. Al implementar las operaciones se
 4. Implementar y probar las operaciones de reservas, autorizacion por rol y validaciones; luego conectar Android.
 5. Evaluar una API de feriados para informar al vecino al elegir una fecha. Comprobar cobertura de Chile, condiciones de uso y comportamiento ante errores antes de integrarla.
 
-Esta base no incluye todavia autenticacion, persistencia remota ni conexion desde Android.
+Reservas sigue siendo una base sin operaciones de negocio. Usuarios tiene autenticación y lectura de perfiles implementadas y comprobadas con PostgreSQL y las cuentas reales de evaluación. Android no está conectado al backend.
 
 ## Fuentes
 

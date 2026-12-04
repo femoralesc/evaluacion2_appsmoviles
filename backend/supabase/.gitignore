@@ -1,0 +1,11 @@
+# Supabase
+.branches
+.temp
+
+# Credenciales y configuración privada
+.env
+.env.*
+!.env.ejemplo
+.env.keys
+.env.local
+.env.*.local

@@ -1,0 +1,5 @@
+# Configuración local del IDE y credenciales
+.idea/
+.env
+.env.*
+!.env.ejemplo
