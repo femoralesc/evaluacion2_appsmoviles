@@ -75,7 +75,7 @@ fun IndicadorEstadoReserva(estado: EstadoReserva) {
     }
 }
 
-fun formatearPesos(monto: Long): String = NumberFormat
+fun formatearPesos(monto: Number): String = NumberFormat
     .getCurrencyInstance(Locale.forLanguageTag("es-CL"))
     .apply {
         maximumFractionDigits = 0

@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,17 +36,20 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun PantallaAcceso(
     mensajeError: String?,
+    cargando: Boolean = false,
     alCambiarDatos: () -> Unit,
-    alIngresar: (String, String) -> Boolean
+    alIngresar: suspend (String, String) -> Boolean
 ) {
     var nombreUsuario by rememberSaveable { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
     var mostrarContrasena by remember { mutableStateOf(false) }
     val foco = LocalFocusManager.current
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
 
     fun ingresar() {
+        if(cargando) return
         foco.clearFocus()
-        alIngresar(nombreUsuario, contrasena)
+        alcance.launch { alIngresar(nombreUsuario, contrasena) }
     }
 
     Scaffold { margenInterior ->
@@ -65,6 +69,7 @@ fun PantallaAcceso(
                 Text("Iniciar sesión", style = MaterialTheme.typography.headlineSmall)
                 OutlinedTextField(
                     value = nombreUsuario,
+                    enabled = !cargando,
                     onValueChange = { nombreUsuario = it; alCambiarDatos() },
                     label = { Text("Usuario") },
                     modifier = Modifier.fillMaxWidth(),
@@ -77,6 +82,7 @@ fun PantallaAcceso(
                 )
                 OutlinedTextField(
                     value = contrasena,
+                    enabled = !cargando,
                     onValueChange = { contrasena = it; alCambiarDatos() },
                     label = { Text("Contraseña") },
                     supportingText = {
@@ -97,10 +103,10 @@ fun PantallaAcceso(
                     ),
                     keyboardActions = KeyboardActions(onDone = { ingresar() })
                 )
-                Button(onClick = { ingresar() }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Ingresar")
+                Button(onClick = { ingresar() }, enabled = !cargando, modifier = Modifier.fillMaxWidth()) {
+                    Text(if(cargando) "Conectando…" else "Ingresar")
                 }
-                Text("Acceso con cuentas de demostración.",
+                Text("Ingresa con tu cuenta de la junta vecinal.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

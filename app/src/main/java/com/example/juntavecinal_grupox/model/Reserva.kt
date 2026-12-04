@@ -6,7 +6,9 @@ data class Reserva(
     val fecha: String,
     val hora: String,
     val motivo: String,
-    val estado: EstadoReserva
+    val estado: EstadoReserva,
+    val idSolicitante: String = "",
+    val version: Long = 0
 )
 
 // Cada hora identifica un bloque de una hora en la sede.

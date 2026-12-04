@@ -23,7 +23,9 @@ import com.example.juntavecinal_grupox.ui.componentes.TituloSeccion
 fun PantallaAvisos(
     avisos: List<Aviso>,
     alMarcarLeido: (String) -> Unit,
-    alMarcarTodosLeidos: () -> Unit
+    alMarcarTodosLeidos: () -> Unit,
+    habilitado: Boolean = true,
+    consultados: Boolean = true
 ) {
     LazyColumn(
         contentPadding = PaddingValues(20.dp),
@@ -34,13 +36,14 @@ fun PantallaAvisos(
         }
         if (avisos.isEmpty()) {
             item {
-                EstadoVacio("Todavía no tienes avisos", "Aquí aparecerán las novedades de tus reservas y pagos.")
+                EstadoVacio(if(consultados) "Todavía no tienes avisos" else "Avisos por consultar",
+                    if(consultados) "Aquí aparecerán las novedades de tus reservas y pagos." else "No hay una copia disponible. Actualiza con conexión.")
             }
         } else {
             item {
                 TextButton(
                     onClick = alMarcarTodosLeidos,
-                    enabled = avisos.any { !it.leido }
+                    enabled = habilitado && avisos.any { !it.leido }
                 ) {
                     Text("Marcar todos como leídos")
                 }
@@ -64,7 +67,7 @@ fun PantallaAvisos(
                         if (aviso.leido) {
                             Text("Leído", style = MaterialTheme.typography.labelMedium)
                         } else {
-                            TextButton(onClick = { alMarcarLeido(aviso.id) }) {
+                            TextButton(onClick = { alMarcarLeido(aviso.id) }, enabled=habilitado) {
                                 Text("Marcar como leído")
                             }
                         }

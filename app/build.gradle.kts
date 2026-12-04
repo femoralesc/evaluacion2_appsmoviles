@@ -3,6 +3,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+fun textoConfiguracion(valor: String) = "\"" + valor.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+val direccionDesarrollo = providers.gradleProperty("DIRECCION_BACKEND").orElse("10.0.2.2")
+
 android {
     namespace = "com.example.juntavecinal_grupox"
     compileSdk {
@@ -20,7 +23,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "URL_USUARIOS", textoConfiguracion(providers.gradleProperty("URL_USUARIOS").orElse("http://${direccionDesarrollo.get()}:8081").get()))
+            buildConfigField("String", "URL_RESERVAS", textoConfiguracion(providers.gradleProperty("URL_RESERVAS").orElse("http://${direccionDesarrollo.get()}:8080").get()))
+            buildConfigField("String", "URL_FINANZAS", textoConfiguracion(providers.gradleProperty("URL_FINANZAS").orElse("http://${direccionDesarrollo.get()}:8082").get()))
+        }
         release {
+            buildConfigField("String", "URL_USUARIOS", textoConfiguracion(providers.gradleProperty("URL_USUARIOS").orElse("").get()))
+            buildConfigField("String", "URL_RESERVAS", textoConfiguracion(providers.gradleProperty("URL_RESERVAS").orElse("").get()))
+            buildConfigField("String", "URL_FINANZAS", textoConfiguracion(providers.gradleProperty("URL_FINANZAS").orElse("").get()))
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -28,15 +39,21 @@ android {
         }
     }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }
 
 dependencies {
+    implementation("com.squareup.okhttp3:okhttp:5.3.0")
+    implementation("com.google.code.gson:gson:2.13.2")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
 
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.0-rc02")
@@ -57,6 +74,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation("androidx.test:runner:1.7.0")
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

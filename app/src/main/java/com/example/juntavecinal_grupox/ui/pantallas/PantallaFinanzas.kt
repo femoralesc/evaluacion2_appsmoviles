@@ -30,7 +30,8 @@ import com.example.juntavecinal_grupox.ui.componentes.formatearPesos
 fun PantallaFinanzas(
     resumen: ResumenFinanciero,
     alCambiarMes: (Int) -> Unit,
-    alCrearMovimiento: () -> Unit
+    alCrearMovimiento: () -> Unit,
+    habilitado: Boolean = true
 ) {
     LazyColumn(
         contentPadding = PaddingValues(20.dp),
@@ -87,7 +88,7 @@ fun PantallaFinanzas(
 
         if (resumen.puedeRegistrar) {
             item {
-                Button(onClick = alCrearMovimiento, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = alCrearMovimiento, enabled=habilitado, modifier = Modifier.fillMaxWidth()) {
                     Text("Registrar ingreso o gasto")
                 }
             }
@@ -138,7 +139,7 @@ private fun TarjetaMovimiento(movimiento: MovimientoFinanciero) {
 }
 
 @Composable
-private fun ResumenCategorias(titulo: String, totales: Map<String, Long>) {
+private fun ResumenCategorias(titulo: String, totales: Map<String, java.math.BigInteger>) {
     if (totales.isEmpty()) return
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

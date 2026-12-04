@@ -35,16 +35,4 @@ class PruebasValidacionMontos {
         assertNull(Monto.desdeTexto("9.223.372.036.854.775.808"))
     }
 
-    @Test
-    fun formularioNoRecibeExitoSiElRegistroFueRechazado() {
-        val modelo = PrincipalViewModel()
-        modelo.iniciarSesion("tesoreria", "Tesoreria123")
-        val original = modelo.estadoAplicacion.value
-        assertFalse(modelo.registrarMovimiento("", "Servicios", 15000, TipoMovimiento.GASTO))
-        assertFalse(modelo.registrarMovimiento("Agua", " ", 15000, TipoMovimiento.GASTO))
-        assertFalse(modelo.registrarMovimiento("Agua", "Servicios", 0, TipoMovimiento.GASTO))
-        assertEquals(original, modelo.estadoAplicacion.value)
-        assertTrue(modelo.registrarMovimiento("Agua", "Servicios", 15000, TipoMovimiento.GASTO))
-        assertEquals(15000L, modelo.estadoAplicacion.value.movimientos.first().monto)
-    }
 }

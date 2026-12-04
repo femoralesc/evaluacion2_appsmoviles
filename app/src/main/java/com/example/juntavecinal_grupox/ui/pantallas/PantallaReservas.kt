@@ -38,20 +38,21 @@ import com.example.juntavecinal_grupox.model.RolUsuario
 import com.example.juntavecinal_grupox.ui.componentes.IndicadorEstadoReserva
 import com.example.juntavecinal_grupox.ui.componentes.TituloSeccion
 import com.example.juntavecinal_grupox.model.EstadoAplicacion
+import kotlinx.coroutines.launch
 
 @Composable
 fun PantallaReservas(
     estadoAplicacion: EstadoAplicacion,
-    alRegistrarPago: (String, Long) -> Boolean,
+    alRegistrarPago: suspend (String, Long) -> Boolean,
     alSolicitarReserva: () -> Unit,
     alEditarReserva: (String) -> Unit,
-    alCancelarReserva: (String) -> Boolean,
+    alCancelarReserva: suspend (String) -> Boolean,
     puedeModificarReserva: (Reserva) -> Boolean,
     alActualizarEstado: (String, EstadoReserva) -> Unit
 ) {
     val esVecino = estadoAplicacion.perfilActivo == RolUsuario.VECINO
     val reservas = if (esVecino) {
-        estadoAplicacion.reservas.filter { it.nombreSolicitante == estadoAplicacion.usuarioActual?.nombre }
+        estadoAplicacion.reservas.filter { it.idSolicitante == estadoAplicacion.usuarioActual?.id }
     } else {
         estadoAplicacion.reservas
     }
@@ -73,7 +74,7 @@ fun PantallaReservas(
 
         if (esVecino) {
             item {
-                Button(onClick = alSolicitarReserva, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = alSolicitarReserva, enabled=!estadoAplicacion.soloConsulta, modifier = Modifier.fillMaxWidth()) {
                     Text("Nueva solicitud de arriendo")
                 }
             }
@@ -82,8 +83,9 @@ fun PantallaReservas(
         if (reservas.isEmpty()) {
             item {
                 EstadoVacio(
-                    "Sin reservas",
-                    if (esVecino) "Todavía no tienes solicitudes. Usa Nueva solicitud de arriendo para comenzar."
+                    if(estadoAplicacion.reservasConsultadas) "Sin reservas" else "Reservas por consultar",
+                    if(!estadoAplicacion.reservasConsultadas) "No hay datos disponibles. Actualiza con conexión para consultar tus reservas."
+                    else if (esVecino) "Todavía no tienes solicitudes. Usa Nueva solicitud de arriendo para comenzar."
                     else "Las solicitudes de uso de la sede aparecerán aquí."
                 )
             }
@@ -92,13 +94,14 @@ fun PantallaReservas(
         items(reservas, key = { it.id }) { reserva ->
             TarjetaReserva(
                 reserva = reserva,
-                puedeModificar = puedeModificarReserva(reserva),
+                puedeModificar = !estadoAplicacion.soloConsulta && puedeModificarReserva(reserva),
                 alEditarReserva = alEditarReserva,
                 alCancelarReserva = alCancelarReserva,
-                pagada = estadoAplicacion.movimientos.any { it.idReserva == reserva.id },
+                pagada = estadoAplicacion.pagos[reserva.id],
+                habilitado = !estadoAplicacion.soloConsulta && !estadoAplicacion.cargando && !estadoAplicacion.guardando,
                 ocupado = estadoAplicacion.reservas.estaOcupado(reserva.fecha, reserva.hora),
-                alRegistrarPago = if (estadoAplicacion.perfilActivo == RolUsuario.TESORERIA) alRegistrarPago else null,
-                puedeGestionar = estadoAplicacion.perfilActivo == RolUsuario.DIRECTIVA,
+                alRegistrarPago = if (!estadoAplicacion.soloConsulta && estadoAplicacion.perfilActivo == RolUsuario.TESORERIA) alRegistrarPago else null,
+                puedeGestionar = !estadoAplicacion.soloConsulta && estadoAplicacion.perfilActivo == RolUsuario.DIRECTIVA,
                 alActualizarEstado = alActualizarEstado
             )
         }
@@ -111,13 +114,16 @@ private fun TarjetaReserva(
     reserva: Reserva,
     puedeModificar: Boolean,
     alEditarReserva: (String) -> Unit,
-    alCancelarReserva: (String) -> Boolean,
-    pagada: Boolean,
+    alCancelarReserva: suspend (String) -> Boolean,
+    pagada: Boolean?,
+    habilitado: Boolean,
     ocupado: Boolean,
-    alRegistrarPago: ((String, Long) -> Boolean)?,
+    alRegistrarPago: (suspend (String, Long) -> Boolean)?,
     puedeGestionar: Boolean,
     alActualizarEstado: (String, EstadoReserva) -> Unit
 ) {
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
+    var procesando by androidx.compose.runtime.remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -152,7 +158,7 @@ private fun TarjetaReserva(
                             modifier = Modifier.verticalScroll(rememberScrollState())) },
                         confirmButton = {
                             Button(onClick = {
-                                alCancelarReserva(reserva.id)
+                                alcance.launch { alCancelarReserva(reserva.id) }
                                 confirmarCancelacion = false
                             }) { Text("Sí, cancelar") }
                         },
@@ -164,8 +170,8 @@ private fun TarjetaReserva(
             }
 
             if (reserva.estado == EstadoReserva.APROBADA) {
-                Text(if (pagada) "Pagada" else "Pago pendiente")
-                if (!pagada && alRegistrarPago != null) {
+                Text(if (pagada==true) "Pagada" else if(pagada==false) "Pago pendiente" else "Estado de pago por consultar")
+                if (pagada==false && alRegistrarPago != null) {
                     var mostrarDialogo by rememberSaveable { mutableStateOf(false) }
                     var monto by rememberSaveable { mutableStateOf("") }
                     var intentoGuardar by rememberSaveable { mutableStateOf(false) }
@@ -173,12 +179,17 @@ private fun TarjetaReserva(
                     val pesos = Monto.desdeTexto(monto)?.valorEnPesos
 
                     fun guardarPago() {
-                        if (!mostrarDialogo) return
+                        if (!mostrarDialogo || procesando || !habilitado) return
                         val montoAlGuardar = Monto.desdeTexto(monto)?.valorEnPesos
                         intentoGuardar = true
                         if (montoAlGuardar == null) return
-                        if (alRegistrarPago(reserva.id, montoAlGuardar)) mostrarDialogo = false
-                        else errorPago = "No se pudo registrar. Revisa que la reserva siga aprobada y pendiente de pago."
+                        alcance.launch {
+                            procesando = true
+                            try {
+                                if (alRegistrarPago(reserva.id, montoAlGuardar)) mostrarDialogo = false
+                                else errorPago = "No se pudo registrar. Revisa el mensaje del servidor."
+                            } finally { procesando = false }
+                        }
                     }
 
                     TextButton(onClick = {
@@ -218,7 +229,7 @@ private fun TarjetaReserva(
                                 }
                             },
                             confirmButton = {
-                                Button(onClick = { guardarPago() }) { Text("Guardar pago") }
+                                Button(onClick = { guardarPago() },enabled=habilitado && !procesando) { Text(if(procesando) "Guardando…" else "Guardar pago") }
                             },
                             dismissButton = {
                                 TextButton(onClick = { mostrarDialogo = false }) { Text("Cancelar") }
@@ -239,7 +250,7 @@ private fun TarjetaReserva(
                         Text("Rechazar")
                     }
                     Button(
-                        enabled = !ocupado,
+                        enabled = !ocupado && habilitado,
                         onClick = { alActualizarEstado(reserva.id, EstadoReserva.APROBADA) },
                         modifier = Modifier.weight(1f)
                     ) {

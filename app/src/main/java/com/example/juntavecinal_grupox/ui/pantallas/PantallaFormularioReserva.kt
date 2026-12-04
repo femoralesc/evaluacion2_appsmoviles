@@ -28,7 +28,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.juntavecinal_grupox.model.Reserva
 import com.example.juntavecinal_grupox.model.bloquesHorarios
-import com.example.juntavecinal_grupox.model.estaOcupado
+import com.example.juntavecinal_grupox.model.EstadoAplicacion
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.launch
 import com.example.juntavecinal_grupox.ui.componentes.TituloSeccion
 import java.util.Calendar
 import java.util.Locale
@@ -36,10 +38,11 @@ import java.util.Locale
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PantallaFormularioReserva(
-    reservas: List<Reserva>,
+    estadoRemoto: EstadoAplicacion,
     reservaInicial: Reserva? = null,
+    alConsultarFecha: (String) -> Unit,
     alVolver: () -> Unit,
-    alEnviar: (fecha: String, hora: String, motivo: String) -> Boolean
+    alEnviar: suspend (fecha: String, hora: String, motivo: String) -> Boolean
 ) {
     var fecha by rememberSaveable { mutableStateOf(reservaInicial?.fecha.orEmpty()) }
     var hora by rememberSaveable { mutableStateOf(reservaInicial?.hora.orEmpty()) }
@@ -47,19 +50,26 @@ fun PantallaFormularioReserva(
     var mensajeError by rememberSaveable { mutableStateOf<String?>(null) }
 
     var guardado by rememberSaveable { mutableStateOf(false) }
+    var enviando by androidx.compose.runtime.remember { mutableStateOf(false) }
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(fecha) { alConsultarFecha(fecha) }
     var intentoEnviar by rememberSaveable { mutableStateOf(false) }
     val foco = LocalFocusManager.current
     val contexto = LocalContext.current
 
     fun enviar() {
-        if (guardado) return
+        if (guardado || enviando || estadoRemoto.cargando || estadoRemoto.soloConsulta) return
         intentoEnviar = true
         mensajeError = null
-        if (fecha.isEmpty() || hora.isEmpty() || motivo.isBlank()) return
+        if (fecha.isEmpty() || hora.isEmpty() || motivo.isBlank() || motivo.length>300) return
+        if(estadoRemoto.fechaDisponibilidad!=fecha || estadoRemoto.consultandoDisponibilidad || estadoRemoto.errorDisponibilidad!=null || hora !in estadoRemoto.horariosDisponibles) return
         foco.clearFocus()
-        guardado = alEnviar(fecha, hora, motivo.trim())
-        if (!guardado) {
-            mensajeError = "No se pudo guardar. Revisa la disponibilidad y que la solicitud siga pendiente."
+        alcance.launch {
+            enviando = true
+            try {
+                guardado = alEnviar(fecha, hora, motivo.trim())
+                if(!guardado) mensajeError = "No se pudo guardar. Revisa el mensaje del servidor y vuelve a intentarlo."
+            } finally { enviando = false }
         }
     }
 
@@ -112,15 +122,21 @@ fun PantallaFormularioReserva(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 bloquesHorarios.forEach { bloque ->
-                    val ocupado = reservas.estaOcupado(fecha, bloque)
+                    val comprobando = estadoRemoto.soloConsulta || estadoRemoto.fechaDisponibilidad!=fecha || estadoRemoto.consultandoDisponibilidad
+                    val ocupado = bloque !in estadoRemoto.horariosDisponibles
                     FilterChip(
                         selected = hora == bloque,
-                        enabled = !ocupado,
+                        enabled = !ocupado && !comprobando && !enviando && estadoRemoto.errorDisponibilidad==null,
                         onClick = { hora = bloque; mensajeError = null },
-                        label = { Text(if (ocupado) "$bloque · Ocupado" else "$bloque · Disponible") }
+                        label = { Text(if(comprobando || estadoRemoto.errorDisponibilidad!=null) "$bloque · Por consultar" else if (ocupado) "$bloque · Ocupado" else "$bloque · Disponible") }
                     )
                 }
             }
+        }
+
+        estadoRemoto.errorDisponibilidad?.let {
+            Text(it,color=MaterialTheme.colorScheme.error)
+            TextButton(onClick={alConsultarFecha(fecha)}) { Text("Reintentar disponibilidad") }
         }
 
         if (intentoEnviar && fecha.isNotEmpty() && hora.isEmpty()) {
@@ -132,9 +148,11 @@ fun PantallaFormularioReserva(
             onValueChange = { motivo = it; mensajeError = null },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Motivo de la solicitud") },
-            isError = intentoEnviar && motivo.isBlank(),
+            enabled = !enviando,
+            isError = intentoEnviar && (motivo.isBlank() || motivo.length>300),
             supportingText = {
                 if (intentoEnviar && motivo.isBlank()) Text("Cuéntanos brevemente el motivo de la solicitud.")
+                else Text("${motivo.length}/300 caracteres")
             },
             minLines = 3,
             maxLines = 5
@@ -146,7 +164,7 @@ fun PantallaFormularioReserva(
 
         Button(
             onClick = { enviar() },
-            enabled = !guardado,
+            enabled = !estadoRemoto.soloConsulta && !guardado && !enviando && !estadoRemoto.cargando && !estadoRemoto.consultandoDisponibilidad && estadoRemoto.errorDisponibilidad==null,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (reservaInicial == null) "Enviar solicitud" else "Guardar cambios")

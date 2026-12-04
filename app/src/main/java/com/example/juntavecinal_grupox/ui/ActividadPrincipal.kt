@@ -8,11 +8,12 @@ import androidx.activity.viewModels
 import com.example.juntavecinal_grupox.ui.navegacion.NavegacionAplicacion
 import com.example.juntavecinal_grupox.ui.tema.TemaJuntaVecinal
 import com.example.juntavecinal_grupox.viewmodel.PrincipalViewModel
+import com.example.juntavecinal_grupox.viewmodel.FabricaPrincipalViewModel
 
 class ActividadPrincipal : ComponentActivity() {
 
 
-    private val modeloPrincipal: PrincipalViewModel by viewModels()
+    private val modeloPrincipal: PrincipalViewModel by viewModels { FabricaPrincipalViewModel(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,5 +24,9 @@ class ActividadPrincipal : ComponentActivity() {
                 NavegacionAplicacion(modeloPrincipal = modeloPrincipal)
             }
         }
+    }
+    override fun onStart() {
+        super.onStart()
+        modeloPrincipal.actualizarDatos()
     }
 }

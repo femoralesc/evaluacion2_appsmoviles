@@ -30,32 +30,42 @@ import androidx.compose.ui.unit.dp
 import com.example.juntavecinal_grupox.model.TipoMovimiento
 import com.example.juntavecinal_grupox.model.Monto
 import com.example.juntavecinal_grupox.ui.componentes.TituloSeccion
+import kotlinx.coroutines.launch
 
 @Composable
 fun PantallaFormularioMovimiento(
     alVolver: () -> Unit,
-    alEnviar: (titulo: String, categoria: String, monto: Long, tipo: TipoMovimiento) -> Boolean
+    alEnviar: suspend (titulo: String, categoria: String, monto: Long, tipo: TipoMovimiento) -> Boolean,
+    habilitado: Boolean = true
 ) {
     var titulo by rememberSaveable { mutableStateOf("") }
     var categoria by rememberSaveable { mutableStateOf("") }
     var monto by rememberSaveable { mutableStateOf("") }
     var tipo by rememberSaveable { mutableStateOf(TipoMovimiento.INGRESO) }
     var guardado by rememberSaveable { mutableStateOf(false) }
+    var enviando by androidx.compose.runtime.remember { mutableStateOf(false) }
+    val alcance = androidx.compose.runtime.rememberCoroutineScope()
     var intentoEnviar by rememberSaveable { mutableStateOf(false) }
     var mensajeError by rememberSaveable { mutableStateOf<String?>(null) }
     val foco = LocalFocusManager.current
     val montoNumerico = Monto.desdeTexto(monto)?.valorEnPesos
 
     fun enviar() {
-        if (guardado) return
+        if (guardado || enviando || !habilitado) return
         val montoAlEnviar = Monto.desdeTexto(monto)?.valorEnPesos
         intentoEnviar = true
         mensajeError = null
-        if (titulo.isBlank() || categoria.isBlank() || montoAlEnviar == null) return
+        if (titulo.isBlank() || titulo.length>120 || categoria.isBlank() || categoria.length>80 || montoAlEnviar == null) {
+            mensajeError = "Completa el título (hasta 120 caracteres), la categoría (hasta 80) y un monto válido."
+            return
+        }
         foco.clearFocus()
-        guardado = alEnviar(titulo.trim(), categoria.trim(), montoAlEnviar, tipo)
-        if (!guardado) {
-            mensajeError = "No se pudo registrar el movimiento. Revisa tus permisos e inténtalo nuevamente."
+        alcance.launch {
+            enviando = true
+            try {
+                guardado = alEnviar(titulo.trim(), categoria.trim(), montoAlEnviar, tipo)
+                if(!guardado) mensajeError = "No se pudo registrar. Revisa el mensaje del servidor e inténtalo nuevamente."
+            } finally { enviando = false }
         }
     }
 
@@ -117,6 +127,6 @@ fun PantallaFormularioMovimiento(
         mensajeError?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
-        Button(onClick = { enviar() }, enabled = !guardado, modifier = Modifier.fillMaxWidth()) { Text("Guardar movimiento") }
+        Button(onClick = { enviar() }, enabled = habilitado && !guardado && !enviando, modifier = Modifier.fillMaxWidth()) { Text(if(enviando) "Guardando…" else "Guardar movimiento") }
     }
 }

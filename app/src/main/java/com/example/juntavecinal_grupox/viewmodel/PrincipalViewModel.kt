@@ -1,247 +1,283 @@
 package com.example.juntavecinal_grupox.viewmodel
 
-import com.example.juntavecinal_grupox.model.ResumenFinanciero
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
 import androidx.lifecycle.ViewModel
-import com.example.juntavecinal_grupox.model.EstadoAplicacion
-import com.example.juntavecinal_grupox.model.TipoMovimiento
-import com.example.juntavecinal_grupox.model.EstadoReserva
-import com.example.juntavecinal_grupox.model.RolUsuario
-import com.example.juntavecinal_grupox.model.Reserva
-import com.example.juntavecinal_grupox.repository.RepositorioAvisos
-import com.example.juntavecinal_grupox.repository.RepositorioAcceso
-import com.example.juntavecinal_grupox.repository.RepositorioJuntaVecinal
-import com.example.juntavecinal_grupox.ui.navegacion.RutasAplicacion
-import com.example.juntavecinal_grupox.ui.navegacion.EventoNavegacion
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import androidx.lifecycle.viewModelScope
+import com.example.juntavecinal_grupox.model.*
+import com.example.juntavecinal_grupox.repository.*
+import com.example.juntavecinal_grupox.ui.navegacion.*
+import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import java.math.BigInteger
+import java.time.*
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-class PrincipalViewModel : ViewModel() {
-    private val repositorioAvisos = RepositorioAvisos()
-    private val repositorioAcceso = RepositorioAcceso()
-    private val repositorio = RepositorioJuntaVecinal()
-    private val _estadoAplicacion = MutableStateFlow(
-        EstadoAplicacion(reservas = repositorio.reservas, movimientos = repositorio.movimientos)
-    )
+class PrincipalViewModel(
+    private val acceso: RepositorioAcceso = RepositorioAcceso(),
+    private val repositorio: RepositorioJuntaVecinal = RepositorioJuntaVecinal(acceso),
+    private val avisos: RepositorioAvisos = RepositorioAvisos(acceso)
+) : ViewModel() {
+    private val _estadoAplicacion = MutableStateFlow(EstadoAplicacion())
     val estadoAplicacion = _estadoAplicacion.asStateFlow()
-
-    private fun actualizarAvisos() {
-        val usuario = _estadoAplicacion.value.usuarioActual ?: return
-        _estadoAplicacion.update { it.copy(avisos = repositorioAvisos.obtenerAvisos(usuario.id)) }
-    }
-
-    private fun crearAviso(idDestinatario: String?, titulo: String, mensaje: String) {
-        if (idDestinatario == null) return
-        repositorioAvisos.agregarAviso(idDestinatario, titulo, mensaje)
-        actualizarAvisos()
-    }
-
-    private fun avisarAlRol(rol: RolUsuario, titulo: String, mensaje: String) {
-        crearAviso(repositorioAcceso.obtenerUsuarioPorRol(rol)?.id, titulo, mensaje)
-    }
-
-    fun marcarAvisoLeido(id: String) {
-        val usuario = _estadoAplicacion.value.usuarioActual ?: return
-        repositorioAvisos.marcarLeido(id, usuario.id)
-        actualizarAvisos()
-    }
-
-    fun marcarTodosLosAvisosLeidos() {
-        val usuario = _estadoAplicacion.value.usuarioActual ?: return
-        repositorioAvisos.marcarTodosLeidos(usuario.id)
-        actualizarAvisos()
-    }
-
-    fun cambiarMesFinanciero(desplazamiento: Int) {
-        if (_estadoAplicacion.value.usuarioActual == null) return
-        _estadoAplicacion.update { it.copy(desplazamientoMes = it.desplazamientoMes + desplazamiento) }
-    }
-
-    fun obtenerResumenFinanciero(estado: EstadoAplicacion): ResumenFinanciero {
-        val mes = Calendar.getInstance().apply { add(Calendar.MONTH, estado.desplazamientoMes) }.time
-        val claveMes = SimpleDateFormat("MM/yyyy", Locale.ROOT).format(mes)
-        val nombreMes = SimpleDateFormat("MMMM yyyy", Locale.forLanguageTag("es-CL")).format(mes)
-        val movimientos = estado.movimientos.filter { it.fecha.endsWith("/" + claveMes) }
-        val ingresos = movimientos.filter { it.tipo == TipoMovimiento.INGRESO }
-        val gastos = movimientos.filter { it.tipo == TipoMovimiento.GASTO }
-        val perfil = estado.perfilActivo
-        return ResumenFinanciero(
-            titulo = perfil.tituloFinanciero,
-            nombreMes = nombreMes,
-            totalIngresos = ingresos.sumOf { it.monto },
-            totalGastos = gastos.sumOf { it.monto },
-            ingresosPorCategoria = ingresos.groupBy { it.categoria }.mapValues { (_, lista) -> lista.sumOf { it.monto } },
-            gastosPorCategoria = gastos.groupBy { it.categoria }.mapValues { (_, lista) -> lista.sumOf { it.monto } },
-            movimientos = if (perfil.puedeVerDetalleFinanciero) movimientos else emptyList(),
-            puedeVerDetalle = perfil.puedeVerDetalleFinanciero,
-            puedeRegistrar = perfil.puedeRegistrarMovimientos
-        )
-    }
-
     private val _eventoNavegacion = Channel<EventoNavegacion>(Channel.BUFFERED)
     val eventoNavegacion = _eventoNavegacion.receiveAsFlow()
+    private val candadoCarga = Mutex()
+    private var generacion = 0L
+    private var consultaDisponibilidad: Job? = null
+    private var versionDisponibilidad = 0L
+    private var trabajoCarga: Job? = null
+    private fun mesActual() = YearMonth.now(ZoneId.of("America/Santiago")).plusMonths(_estadoAplicacion.value.desplazamientoMes.toLong())
 
-    fun iniciarSesion(nombreUsuario: String, contrasena: String): Boolean {
-        if (nombreUsuario.isBlank() || contrasena.isBlank()) {
-            _estadoAplicacion.update { it.copy(errorAcceso = "Ingresa tu usuario y contraseña.") }
-            return false
+    init {
+        viewModelScope.launch {
+            acceso.estadoCache.collect { local ->
+                _estadoAplicacion.update { it.copy(soloConsulta=local.soloConsulta,fechaCopiaLocal=local.fechaGuardada,avisoAlmacenamiento=local.avisoAlmacenamiento) }
+            }
         }
-        val usuario = repositorioAcceso.autenticar(nombreUsuario, contrasena)
-        if (usuario == null) {
-            _estadoAplicacion.update { it.copy(errorAcceso = "Usuario o contraseña incorrectos.") }
-            return false
+        if(acceso.tienePersistencia) {
+            _estadoAplicacion.update { it.copy(cargando=true) }
+            viewModelScope.launch {
+                try {
+                    val usuario=acceso.restaurarSesion()
+                    _estadoAplicacion.value=EstadoAplicacion(usuarioActual=usuario,soloConsulta=acceso.estadoCache.value.soloConsulta)
+                    if(usuario!=null) cargarDatos(false)
+                } catch(error: CancellationException) { throw error }
+                catch(error: Exception) { _estadoAplicacion.value=EstadoAplicacion(errorAcceso=mensaje(error)) }
+            }
         }
-        _estadoAplicacion.value = EstadoAplicacion(
-            usuarioActual = usuario,
-            avisos = repositorioAvisos.obtenerAvisos(usuario.id),
-            reservas = repositorio.reservas,
-            movimientos = repositorio.movimientos
-        )
-        return true
     }
 
-    fun limpiarErrorAcceso() {
-        _estadoAplicacion.update { it.copy(errorAcceso = null) }
+    suspend fun iniciarSesion(nombreUsuario: String, contrasena: String): Boolean {
+        if(_estadoAplicacion.value.cargando) return false
+        if(nombreUsuario.isBlank() || contrasena.isBlank()) {
+            _estadoAplicacion.update { it.copy(errorAcceso="Ingresa tu usuario y contraseña.") }; return false
+        }
+        _estadoAplicacion.update { it.copy(cargando=true,errorAcceso=null) }
+        return try {
+            val usuario = acceso.autenticar(nombreUsuario,contrasena)
+            generacion++
+            _estadoAplicacion.value = EstadoAplicacion(usuarioActual=usuario)
+            actualizarDatos()
+            true
+        } catch(error: CancellationException) { throw error }
+        catch(error: Exception) { _estadoAplicacion.update { it.copy(cargando=false,errorAcceso=mensaje(error)) }; false }
     }
-
+    fun limpiarErrorAcceso() { _estadoAplicacion.update { it.copy(errorAcceso=null) } }
+    fun limpiarMensajes() { _estadoAplicacion.update { it.copy(errorGeneral=null,mensajeExito=null) } }
     fun cerrarSesion() {
-        while (_eventoNavegacion.tryReceive().isSuccess) {
-            // Descarta los eventos de la sesión anterior.
+        generacion++
+        consultaDisponibilidad?.cancel()
+        trabajoCarga?.cancel()
+        while(_eventoNavegacion.tryReceive().isSuccess) { }
+        _estadoAplicacion.value = EstadoAplicacion(cargando=true)
+        viewModelScope.launch {
+            try {
+                val remoto = acceso.cerrarSesion()
+                _estadoAplicacion.value = EstadoAplicacion(errorAcceso=if(remoto) null else "Se cerró la sesión en este dispositivo. No se pudo completar el cierre en el servidor.")
+            } catch(error: CancellationException) { throw error }
+            catch(error: Exception) { _estadoAplicacion.value = EstadoAplicacion(errorAcceso="Se cerró la sesión en este dispositivo.") }
         }
-        _estadoAplicacion.value = EstadoAplicacion(
-            reservas = repositorio.reservas,
-            movimientos = repositorio.movimientos
-        )
     }
+    fun actualizarDatos() = cargarDatos(true)
+    private fun cargarDatos(revalidar: Boolean) {
+        if(_estadoAplicacion.value.usuarioActual==null || _estadoAplicacion.value.guardando) return
+        if(_estadoAplicacion.value.cargando) return
+        trabajoCarga = viewModelScope.launch {
+            candadoCarga.lock()
+            val inicio = generacion
+            try {
+                _estadoAplicacion.update { it.copy(cargando=true,errorGeneral=null) }
+                if(revalidar) acceso.comenzarActualizacion()
+                if(revalidar) recuperar(inicio) {
+                    val perfil=acceso.actualizarPerfil()
+                    if(inicio==generacion) _estadoAplicacion.update {
+                        if(perfil.rol!=it.perfilActivo) EstadoAplicacion(usuarioActual=perfil,cargando=true,
+                            soloConsulta=it.soloConsulta,avisoAlmacenamiento=it.avisoAlmacenamiento)
+                        else it.copy(usuarioActual=perfil)
+                    }
+                }
+                recuperar(inicio) { cargarReservas(false,inicio) }
+                recuperar(inicio) { cargarFinanzas(false,inicio) }
+                recuperar(inicio) { cargarAvisos(false,inicio) }
+            } finally {
+                if(inicio==generacion) _estadoAplicacion.update { it.copy(cargando=false) }
+                candadoCarga.unlock()
+            }
+        }
+    }
+    private suspend fun recuperar(inicio: Long, accion: suspend ()->Unit) {
+        if(inicio!=generacion || _estadoAplicacion.value.usuarioActual==null) return
+        try { accion() }
+        catch(error: CancellationException) { throw error }
+        catch(error: Exception) { if(inicio==generacion) mostrarError(error) }
+    }
+    private suspend fun mostrarError(error: Exception) {
+        if(error is FalloApi && error.estado==401) {
+            generacion++
+            _estadoAplicacion.value = EstadoAplicacion(errorAcceso="Tu sesión venció. Vuelve a ingresar.")
+        } else if(error is FalloApi && error.codigo=="PERFIL_INACTIVO") {
+            generacion++
+            _estadoAplicacion.value = EstadoAplicacion(errorAcceso="Tu perfil no está habilitado. Contacta con la directiva.")
+            acceso.cerrarSesion()
+        } else _estadoAplicacion.update { it.copy(errorGeneral=mensaje(error)) }
+    }
+    private fun mensaje(error: Exception) = when(error) {
+        is FalloApi -> error.message ?: "No se pudo completar la operación."
+        is DateTimeException, is IllegalArgumentException -> "Revisa la fecha y los datos ingresados."
+        else -> "No se pudieron cargar los datos del servidor. Inténtalo nuevamente."
+    }
+    private suspend fun cargarReservas(ampliar: Boolean,inicio: Long) {
+        val pagina = repositorio.reservas(if(ampliar) _estadoAplicacion.value.paginaReservas+1 else 0)
+        val limite = Semaphore(4)
+        val pagos = coroutineScope {
+            pagina.elementos.filter { it.estado==EstadoReserva.APROBADA }.map { reserva ->
+                async {
+                    reserva.id to limite.withPermit {
+                        try { repositorio.estadoPago(reserva.id) }
+                        catch(error: FalloApi) { if(error.estado==401) throw error; null }
+                    }
+                }
+            }.awaitAll().toMap()
+        }
+        if(inicio!=generacion) return
+        _estadoAplicacion.update { it.copy(reservas=if(ampliar) (it.reservas+pagina.elementos).distinctBy { r->r.id } else pagina.elementos,
+            pagos=if(ampliar) it.pagos+pagos else pagos,paginaReservas=pagina.pagina,totalReservas=pagina.totalElementos,reservasConsultadas=true,
+            errorGeneral=if(pagos.values.any { pago->pago==null }) "No se pudo consultar algún pago. Usa Actualizar para reintentar." else it.errorGeneral) }
+    }
+    private suspend fun cargarFinanzas(ampliar: Boolean,inicio: Long) {
+        val usuario = _estadoAplicacion.value.usuarioActual ?: return
+        val mes = mesActual()
+        val resumen = if(ampliar) _estadoAplicacion.value.resumen else repositorio.resumen(mes,usuario.rol)
+        val movimientos = if(usuario.rol.puedeVerDetalleFinanciero) repositorio.movimientos(mes,if(ampliar) _estadoAplicacion.value.paginaMovimientos+1 else 0)
+            else PaginaRemota<MovimientoFinanciero>(emptyList(),0,0)
+        if(inicio!=generacion || mes!=mesActual()) return
+        _estadoAplicacion.update { it.copy(resumen=resumen,movimientos=if(ampliar) (it.movimientos+movimientos.elementos).distinctBy { m->m.id } else movimientos.elementos,
+            paginaMovimientos=movimientos.pagina,totalMovimientos=movimientos.totalElementos) }
+    }
+    private suspend fun cargarAvisos(ampliar: Boolean,inicio: Long) {
+        val pagina = avisos.obtenerAvisos(if(ampliar) _estadoAplicacion.value.paginaAvisos+1 else 0)
+        if(inicio==generacion) _estadoAplicacion.update { it.copy(avisos=if(ampliar) (it.avisos+pagina.elementos).distinctBy { a->a.id } else pagina.elementos,
+            paginaAvisos=pagina.pagina,totalAvisos=pagina.totalElementos,avisosSinLeer=pagina.noLeidos,avisosConsultados=true) }
+    }
+    private fun ampliar(accion: suspend (Long)->Unit) {
+        if(_estadoAplicacion.value.cargando || _estadoAplicacion.value.guardando || _estadoAplicacion.value.usuarioActual==null) return
+        trabajoCarga = viewModelScope.launch {
+            if(!candadoCarga.tryLock()) return@launch
+            val inicio = generacion
+            try { _estadoAplicacion.update { it.copy(cargando=true) }; recuperar(inicio) { accion(inicio) } }
+            finally { if(inicio==generacion) _estadoAplicacion.update { it.copy(cargando=false) }; candadoCarga.unlock() }
+        }
+    }
+    fun cargarMasReservas() = ampliar { cargarReservas(true,it) }
+    fun cargarMasMovimientos() = ampliar { cargarFinanzas(true,it) }
+    fun cargarMasAvisos() = ampliar { cargarAvisos(true,it) }
+    fun actualizarAvisos() = ampliar { cargarAvisos(false,it) }
+    fun cambiarMesFinanciero(desplazamiento: Int) {
+        val estado = _estadoAplicacion.value
+        if(estado.usuarioActual==null || estado.cargando || estado.guardando) return
+        _estadoAplicacion.update { it.copy(desplazamientoMes=it.desplazamientoMes+desplazamiento,resumen=null,movimientos=emptyList()) }
+        actualizarDatos()
+    }
+    fun obtenerResumenFinanciero(estado: EstadoAplicacion): ResumenFinanciero =
+        (estado.resumen ?: ResumenFinanciero(estado.perfilActivo.tituloFinanciero,
+            mesActual().format(DateTimeFormatter.ofPattern("MMMM uuuu",Locale.forLanguageTag("es-CL"))),
+            BigInteger.ZERO,BigInteger.ZERO,emptyMap(),emptyMap(),emptyList(),estado.perfilActivo.puedeVerDetalleFinanciero,estado.perfilActivo.puedeRegistrarMovimientos))
+            .copy(movimientos=estado.movimientos)
 
+    fun consultarDisponibilidad(fecha: String) {
+        if(_estadoAplicacion.value.usuarioActual==null) return
+        val consulta = ++versionDisponibilidad
+        consultaDisponibilidad?.cancel()
+        _estadoAplicacion.update { it.copy(fechaDisponibilidad=fecha,horariosDisponibles=emptySet(),consultandoDisponibilidad=fecha.isNotEmpty(),errorDisponibilidad=null) }
+        if(fecha.isEmpty()) return
+        val inicio = generacion
+        consultaDisponibilidad = viewModelScope.launch {
+            try {
+                val horarios = repositorio.disponibilidad(fecha)
+                if(inicio==generacion && consulta==versionDisponibilidad) _estadoAplicacion.update { it.copy(horariosDisponibles=horarios) }
+            } catch(error: CancellationException) { throw error }
+            catch(error: Exception) { if(inicio==generacion && consulta==versionDisponibilidad) _estadoAplicacion.update { it.copy(errorDisponibilidad=mensaje(error)) } }
+            finally { if(inicio==generacion && consulta==versionDisponibilidad) _estadoAplicacion.update { it.copy(consultandoDisponibilidad=false) } }
+        }
+    }
+    private suspend fun escribir(permitido: Boolean,exito: String,destino: RutasAplicacion? = null,accion: suspend ()->Unit): Boolean {
+        if(_estadoAplicacion.value.soloConsulta) {
+            _estadoAplicacion.update { it.copy(errorGeneral="Estás consultando datos guardados. Actualiza con conexión antes de realizar cambios.") }
+            return false
+        }
+        if(!permitido || _estadoAplicacion.value.guardando || _estadoAplicacion.value.cargando || _estadoAplicacion.value.usuarioActual==null) return false
+        val inicio = generacion
+        _estadoAplicacion.update { it.copy(guardando=true,errorGeneral=null,mensajeExito=null) }
+        try {
+            accion()
+            if(inicio!=generacion) return false
+            _estadoAplicacion.update { it.copy(mensajeExito=exito,guardando=false,idReservaEnEdicion=null) }
+            actualizarDatos()
+            if(destino!=null) navegarA(destino,volverHasta=RutasAplicacion.Inicio)
+            return true
+        } catch(error: CancellationException) { throw error }
+        catch(error: Exception) {
+            if(inicio==generacion) {
+                mostrarError(error)
+                if(error is FalloApi && error.estado==409) {
+                    _estadoAplicacion.update { it.copy(guardando=false) }
+                    actualizarDatos()
+                }
+            }
+            return false
+        }
+        finally { if(inicio==generacion) _estadoAplicacion.update { it.copy(guardando=false) } }
+    }
+    suspend fun solicitarReserva(fecha: String,hora: String,motivo: String) =
+        escribir(_estadoAplicacion.value.perfilActivo==RolUsuario.VECINO,"Solicitud enviada",RutasAplicacion.Reservas) { repositorio.solicitarReserva(fecha,hora,motivo) }
+    fun puedeModificarReserva(reserva: Reserva): Boolean {
+        val usuario = _estadoAplicacion.value.usuarioActual ?: return false
+        return usuario.rol==RolUsuario.VECINO && reserva.idSolicitante==usuario.id && reserva.estado==EstadoReserva.PENDIENTE
+    }
+    fun abrirEdicionReserva(id: String) {
+        val reserva = _estadoAplicacion.value.reservas.find { it.id==id } ?: return
+        if(!puedeModificarReserva(reserva)) return
+        _estadoAplicacion.update { it.copy(idReservaEnEdicion=id) }; navegarA(RutasAplicacion.EditarReserva)
+    }
+    fun obtenerReservaEnEdicion() = _estadoAplicacion.value.let { estado->estado.reservas.find { it.id==estado.idReservaEnEdicion && puedeModificarReserva(it) } }
+    suspend fun guardarEdicionReserva(fecha: String,hora: String,motivo: String): Boolean {
+        val reserva = obtenerReservaEnEdicion() ?: return false
+        return escribir(true,"Solicitud actualizada",RutasAplicacion.Reservas) { repositorio.editarReserva(reserva,fecha,hora,motivo) }
+    }
+    suspend fun cancelarReserva(id: String): Boolean {
+        val reserva = _estadoAplicacion.value.reservas.find { it.id==id } ?: return false
+        return escribir(puedeModificarReserva(reserva),"Solicitud cancelada") { repositorio.cancelarReserva(reserva) }
+    }
+    suspend fun actualizarEstadoReserva(id: String,estado: EstadoReserva): Boolean {
+        val reserva = _estadoAplicacion.value.reservas.find { it.id==id } ?: return false
+        return escribir(_estadoAplicacion.value.perfilActivo==RolUsuario.DIRECTIVA,"Estado actualizado") { repositorio.actualizarEstado(reserva,estado) }
+    }
+    suspend fun registrarPago(id: String,monto: Long) =
+        escribir(_estadoAplicacion.value.perfilActivo==RolUsuario.TESORERIA && monto>0,"Pago registrado") { repositorio.registrarPago(id,monto) }
+    suspend fun registrarMovimiento(titulo: String,categoria: String,monto: Long,tipo: TipoMovimiento) =
+        escribir(_estadoAplicacion.value.perfilActivo.puedeRegistrarMovimientos && monto>0 && titulo.isNotBlank() && categoria.isNotBlank(),
+            "Movimiento registrado",RutasAplicacion.Finanzas) { repositorio.registrarMovimiento(titulo,categoria,monto,tipo) }
+    fun marcarAvisoLeido(id: String) { viewModelScope.launch { escribir(true,"Aviso leído") { avisos.marcarLeido(id) } } }
+    fun marcarTodosLosAvisosLeidos() { viewModelScope.launch { escribir(true,"Avisos marcados como leídos") { avisos.marcarTodosLeidos() } } }
     fun puedeAcceder(ruta: RutasAplicacion): Boolean {
         val usuario = _estadoAplicacion.value.usuarioActual ?: return false
-        return when (ruta) {
-            RutasAplicacion.FormularioReserva -> usuario.rol == RolUsuario.VECINO
-            RutasAplicacion.EditarReserva -> obtenerReservaEnEdicion() != null
+        return when(ruta) {
+            RutasAplicacion.FormularioReserva -> usuario.rol==RolUsuario.VECINO
+            RutasAplicacion.EditarReserva -> obtenerReservaEnEdicion()!=null
             RutasAplicacion.FormularioMovimiento -> usuario.rol.puedeRegistrarMovimientos
             else -> true
         }
     }
-
-    fun navegarA(ruta: RutasAplicacion, volverHasta: RutasAplicacion? = null, incluirDestino: Boolean = false) {
-        if (!puedeAcceder(ruta)) return
-        _eventoNavegacion.trySend(
-            EventoNavegacion.IrA(
-                ruta = ruta,
-                rutaHasta = volverHasta,
-                incluirDestino = incluirDestino
-            )
-        )
-    }
-
-    fun volver() {
-        if (_estadoAplicacion.value.usuarioActual == null) return
-        _eventoNavegacion.trySend(EventoNavegacion.Volver)
-    }
-
-    fun solicitarReserva(fecha: String, hora: String, motivo: String): Boolean {
-        val usuario = _estadoAplicacion.value.usuarioActual ?: return false
-        if (usuario.rol != RolUsuario.VECINO) return false
-        val agregada = repositorio.solicitarReserva(usuario.nombre, fecha, hora, motivo)
-        if (agregada) {
-            _estadoAplicacion.update { it.copy(reservas = repositorio.reservas) }
-            crearAviso(usuario.id, "Solicitud enviada", "Tu solicitud de " + motivo + " para el " + fecha + " a las " + hora + " está pendiente.")
-            avisarAlRol(RolUsuario.DIRECTIVA, "Nueva solicitud de arriendo",
-                usuario.nombre + " solicitó la sede para el " + fecha + " a las " + hora + ".")
-            navegarA(RutasAplicacion.Reservas, volverHasta = RutasAplicacion.Inicio)
+    fun navegarA(ruta: RutasAplicacion,volverHasta: RutasAplicacion? = null,incluirDestino: Boolean = false) {
+        if(_estadoAplicacion.value.soloConsulta && ruta in listOf(RutasAplicacion.FormularioReserva,RutasAplicacion.EditarReserva,RutasAplicacion.FormularioMovimiento)) {
+            _estadoAplicacion.update { it.copy(errorGeneral="Actualiza con conexión antes de realizar cambios.") }
+            return
         }
-        return agregada
+        if(puedeAcceder(ruta)) _eventoNavegacion.trySend(EventoNavegacion.IrA(ruta,volverHasta,incluirDestino))
     }
-
-    fun puedeModificarReserva(reserva: Reserva): Boolean {
-        val usuario = _estadoAplicacion.value.usuarioActual ?: return false
-        return usuario.rol == RolUsuario.VECINO &&
-            reserva.nombreSolicitante == usuario.nombre && reserva.estado == EstadoReserva.PENDIENTE
-    }
-
-    fun abrirEdicionReserva(id: String) {
-        val reserva = _estadoAplicacion.value.reservas.find { it.id == id } ?: return
-        if (!puedeModificarReserva(reserva)) return
-        _estadoAplicacion.update { it.copy(idReservaEnEdicion = id) }
-        navegarA(RutasAplicacion.EditarReserva)
-    }
-
-    fun obtenerReservaEnEdicion(): Reserva? {
-        val estado = _estadoAplicacion.value
-        return estado.reservas.find { it.id == estado.idReservaEnEdicion && puedeModificarReserva(it) }
-    }
-
-    fun guardarEdicionReserva(fecha: String, hora: String, motivo: String): Boolean {
-        val reserva = obtenerReservaEnEdicion() ?: return false
-        val nombre = _estadoAplicacion.value.usuarioActual?.nombre ?: return false
-        if (!repositorio.editarReserva(reserva.id, nombre, fecha, hora, motivo)) return false
-        _estadoAplicacion.update { it.copy(reservas = repositorio.reservas, idReservaEnEdicion = null) }
-        crearAviso(_estadoAplicacion.value.usuarioActual?.id, "Solicitud actualizada",
-            "Actualizaste tu solicitud de " + motivo + " para el " + fecha + " a las " + hora + ".")
-        avisarAlRol(RolUsuario.DIRECTIVA, "Solicitud actualizada",
-            nombre + " modificó su solicitud. Revisa la nueva fecha y horario.")
-        navegarA(RutasAplicacion.Reservas, volverHasta = RutasAplicacion.Inicio)
-        return true
-    }
-
-    fun cancelarReserva(id: String): Boolean {
-        val reserva = _estadoAplicacion.value.reservas.find { it.id == id } ?: return false
-        if (!puedeModificarReserva(reserva)) return false
-        val nombre = _estadoAplicacion.value.usuarioActual?.nombre ?: return false
-        if (!repositorio.cancelarReserva(id, nombre)) return false
-        _estadoAplicacion.update { it.copy(reservas = repositorio.reservas, idReservaEnEdicion = null) }
-        crearAviso(_estadoAplicacion.value.usuarioActual?.id, "Solicitud cancelada",
-            "Cancelaste tu solicitud de " + reserva.motivo + " del " + reserva.fecha + ".")
-        avisarAlRol(RolUsuario.DIRECTIVA, "Solicitud cancelada",
-            nombre + " canceló su solicitud de " + reserva.motivo + " del " + reserva.fecha + ".")
-        return true
-    }
-
-    fun actualizarEstadoReserva(id: String, estado: EstadoReserva): Boolean {
-        if (_estadoAplicacion.value.usuarioActual?.rol != RolUsuario.DIRECTIVA) return false
-        val actualizada = repositorio.actualizarEstadoReserva(id, estado)
-        _estadoAplicacion.update { it.copy(reservas = repositorio.reservas) }
-        if (actualizada) {
-            val reserva = repositorio.reservas.first { it.id == id }
-            val titulo = if (estado == EstadoReserva.APROBADA) "Reserva aprobada" else "Solicitud rechazada"
-            val mensaje = reserva.motivo + " · " + reserva.fecha + " · " + reserva.hora
-            crearAviso(repositorioAcceso.obtenerUsuarioPorNombre(reserva.nombreSolicitante)?.id, titulo, mensaje)
-            crearAviso(_estadoAplicacion.value.usuarioActual?.id, titulo, mensaje)
-            if (estado == EstadoReserva.APROBADA) {
-                avisarAlRol(RolUsuario.TESORERIA, "Arriendo pendiente de pago", mensaje)
-            }
-        }
-        return actualizada
-    }
-
-    fun registrarPago(id: String, monto: Long): Boolean {
-        if (_estadoAplicacion.value.usuarioActual?.rol != RolUsuario.TESORERIA) return false
-        val pagada = repositorio.registrarPago(id, monto)
-        _estadoAplicacion.update { it.copy(movimientos = repositorio.movimientos) }
-        if (pagada) {
-            val reserva = repositorio.reservas.first { it.id == id }
-            val mensaje = "Pago de " + monto + " pesos registrado para " + reserva.motivo + " del " + reserva.fecha + "."
-            crearAviso(repositorioAcceso.obtenerUsuarioPorNombre(reserva.nombreSolicitante)?.id, "Pago registrado", mensaje)
-            crearAviso(_estadoAplicacion.value.usuarioActual?.id, "Pago registrado", mensaje)
-        }
-        return pagada
-    }
-
-    fun registrarMovimiento(titulo: String, categoria: String, monto: Long, tipo: TipoMovimiento): Boolean {
-        if (_estadoAplicacion.value.usuarioActual?.rol?.puedeRegistrarMovimientos != true) return false
-        if (!repositorio.registrarMovimiento(titulo.trim(), categoria.trim(), monto, tipo)) return false
-        _estadoAplicacion.update { it.copy(movimientos = repositorio.movimientos) }
-        val tituloAviso = if (tipo == TipoMovimiento.INGRESO) "Ingreso registrado" else "Gasto registrado"
-        val mensaje = titulo + " · " + categoria + " · " + monto + " pesos."
-        crearAviso(_estadoAplicacion.value.usuarioActual?.id, tituloAviso, mensaje)
-        avisarAlRol(RolUsuario.DIRECTIVA, tituloAviso, mensaje)
-        navegarA(RutasAplicacion.Finanzas, volverHasta = RutasAplicacion.Inicio)
-        return true
-    }
+    fun volver() { if(_estadoAplicacion.value.usuarioActual!=null) _eventoNavegacion.trySend(EventoNavegacion.Volver) }
 }

@@ -47,7 +47,7 @@ fun PantallaInicio(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Hola, ${estadoAplicacion.perfilActivo.nombreDemostracion}", style = MaterialTheme.typography.headlineSmall)
+                Text("Hola, ${estadoAplicacion.usuarioActual?.nombre.orEmpty()}", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     estadoAplicacion.perfilActivo.titulo,
                     style = MaterialTheme.typography.bodyLarge,
@@ -72,7 +72,7 @@ fun PantallaInicio(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                    Button(onClick = accionPrincipal) {
+                    Button(onClick = accionPrincipal,enabled=!estadoAplicacion.soloConsulta || estadoAplicacion.perfilActivo==RolUsuario.DIRECTIVA) {
                         Text(textoAccion)
                     }
                 }
@@ -83,14 +83,14 @@ fun PantallaInicio(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TarjetaResumen(
                     titulo = "Por revisar",
-                    value = reservasPendientes.toString(),
-                    supportingText = "solicitudes pendientes",
+                    value = if(estadoAplicacion.reservasConsultadas) reservasPendientes.toString() else "Por consultar",
+                    supportingText = "en las solicitudes mostradas",
                     modifier = Modifier.weight(1f)
                 )
                 TarjetaResumen(
-                    titulo = "Saldo demo",
-                    value = formatearPesos(estadoAplicacion.saldo),
-                    supportingText = "monto ficticio",
+                    titulo = "Saldo del mes",
+                    value = estadoAplicacion.resumen?.let { formatearPesos(it.saldo) } ?: "Por consultar",
+                    supportingText = "período seleccionado",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -110,7 +110,7 @@ fun PantallaInicio(
 
         item {
             Text(
-                "Datos de demostración: los nombres y montos son ficticios.",
+                "Usa Actualizar para consultar los últimos cambios de la comunidad.",
                 modifier = Modifier.padding(bottom = 8.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

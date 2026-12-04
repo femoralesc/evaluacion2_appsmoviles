@@ -1,37 +1,13 @@
 package com.example.juntavecinal_grupox.repository
-
-import com.example.juntavecinal_grupox.model.Aviso
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.example.juntavecinal_grupox.model.*
 import java.util.UUID
 
-class RepositorioAvisos {
-    private var avisos: List<Aviso> = emptyList()
-
-    fun agregarAviso(idDestinatario: String, titulo: String, mensaje: String) {
-        val aviso = Aviso(
-            id = UUID.randomUUID().toString(),
-            idDestinatario = idDestinatario,
-            titulo = titulo,
-            mensaje = mensaje,
-            fecha = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.forLanguageTag("es-CL")).format(Date())
-        )
-        avisos = listOf(aviso) + avisos
+class RepositorioAvisos(private val acceso: RepositorioAcceso) {
+    private val conversor = ConversorRespuestas()
+    suspend fun obtenerAvisos(pagina: Int = 0): PaginaRemota<Aviso> {
+        val usuario = acceso.usuarioActual() ?: throw FalloApi(401,"SESION_VENCIDA","Inicia sesión para continuar.")
+        return conversor.pagina(acceso.solicitar(ServicioBackend.USUARIOS,"GET","/api/v1/avisos?pagina=$pagina&tamano=20")) { conversor.aviso(it,usuario.id) }
     }
-
-    fun obtenerAvisos(idUsuario: String): List<Aviso> =
-        avisos.filter { it.idDestinatario == idUsuario }
-
-    fun marcarLeido(idAviso: String, idUsuario: String) {
-        avisos = avisos.map {
-            if (it.id == idAviso && it.idDestinatario == idUsuario) it.copy(leido = true) else it
-        }
-    }
-
-    fun marcarTodosLeidos(idUsuario: String) {
-        avisos = avisos.map {
-            if (it.idDestinatario == idUsuario) it.copy(leido = true) else it
-        }
-    }
+    suspend fun marcarLeido(id: String) { acceso.solicitar(ServicioBackend.USUARIOS,"PATCH","/api/v1/avisos/${UUID.fromString(id)}/lectura") }
+    suspend fun marcarTodosLeidos() { acceso.solicitar(ServicioBackend.USUARIOS,"PATCH","/api/v1/avisos/lectura") }
 }

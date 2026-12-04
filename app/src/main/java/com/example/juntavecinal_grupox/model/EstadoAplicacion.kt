@@ -1,4 +1,5 @@
 package com.example.juntavecinal_grupox.model
+import java.math.BigInteger
 
 data class EstadoAplicacion(
     val usuarioActual: Usuario? = null,
@@ -7,20 +8,32 @@ data class EstadoAplicacion(
     val movimientos: List<MovimientoFinanciero> = emptyList(),
     val desplazamientoMes: Int = 0,
     val idReservaEnEdicion: String? = null,
-    val avisos: List<Aviso> = emptyList()
+    val avisos: List<Aviso> = emptyList(),
+    val resumen: ResumenFinanciero? = null,
+    val cargando: Boolean = false,
+    val guardando: Boolean = false,
+    val errorGeneral: String? = null,
+    val mensajeExito: String? = null,
+    val pagos: Map<String,Boolean?> = emptyMap(),
+    val paginaReservas: Int = 0,
+    val totalReservas: Long = 0,
+    val paginaMovimientos: Int = 0,
+    val totalMovimientos: Long = 0,
+    val paginaAvisos: Int = 0,
+    val totalAvisos: Long = 0,
+    val avisosSinLeer: Long = 0,
+    val fechaDisponibilidad: String = "",
+    val horariosDisponibles: Set<String> = emptySet(),
+    val consultandoDisponibilidad: Boolean = false,
+    val errorDisponibilidad: String? = null,
+    val soloConsulta: Boolean = false,
+    val fechaCopiaLocal: Long? = null,
+    val avisoAlmacenamiento: String? = null,
+    val reservasConsultadas: Boolean = false,
+    val avisosConsultados: Boolean = false
 ) {
-    val avisosSinLeer: Int
-        get() = avisos.count { !it.leido }
-
-    val perfilActivo: RolUsuario
-        get() = usuarioActual?.rol ?: RolUsuario.VECINO
-
-    val totalIngresos: Long
-        get() = movimientos.filter { it.tipo == TipoMovimiento.INGRESO }.sumOf { it.monto }
-
-    val totalGastos: Long
-        get() = movimientos.filter { it.tipo == TipoMovimiento.GASTO }.sumOf { it.monto }
-
-    val saldo: Long
-        get() = totalIngresos - totalGastos
+    val perfilActivo: RolUsuario get() = usuarioActual?.rol ?: RolUsuario.VECINO
+    val totalIngresos: BigInteger get() = resumen?.totalIngresos ?: BigInteger.ZERO
+    val totalGastos: BigInteger get() = resumen?.totalGastos ?: BigInteger.ZERO
+    val saldo: BigInteger get() = totalIngresos-totalGastos
 }
