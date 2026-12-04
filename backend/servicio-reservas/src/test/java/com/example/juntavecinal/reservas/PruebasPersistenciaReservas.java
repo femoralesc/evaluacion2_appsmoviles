@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest
+@SpringBootTest(properties="avisos.entrega.habilitada=false")
 @Transactional
 @EnabledIfEnvironmentVariable(named="RESERVAS_PROBAR_CONEXION_REAL",matches="true")
 class PruebasPersistenciaReservas {

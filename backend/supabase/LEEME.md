@@ -6,6 +6,8 @@ La segunda migración, `20261204000412_preparar_conexion_usuarios.sql`, prepara 
 
 La tercera migración, `20261204010416_preparar_conexion_reservas.sql`, prepara del mismo modo `conexion_reservas`, limitada al esquema `reservas`. El usuario activó ambas conexiones y sus pruebas reales verificaron el aislamiento entre esquemas. Las claves y contraseñas están en archivos privados excluidos de Git.
 
+La cuarta migración, `20261204013316_preparar_conexion_finanzas.sql`, prepara `conexion_finanzas` con los mismos límites, exclusivamente para el esquema `finanzas`. También fue activada de forma privada. La conexión, las restricciones y las transacciones del servicio se comprobaron contra PostgreSQL real.
+
 ## Estructura creada
 
 | Esquema | Tablas | Función |
@@ -24,10 +26,10 @@ Las relaciones entre servicios se representan por UUID y se validarán mediante 
 - Un índice único parcial impide aprobar dos solicitudes de la misma fecha y hora.
 - Los importes son pesos enteros positivos, almacenados como `bigint`. Título hasta 120 caracteres y categoría hasta 80.
 - Un pago es un ingreso vinculado a una reserva. Otro índice único impide registrar dos pagos para la misma reserva.
-- La clave de idempotencia será un UUID, único por registrador. `huella_solicitud` guarda un SHA-256 para que el futuro servicio compare el contenido de un reintento antes de devolver el resultado anterior.
+- La clave de idempotencia es un UUID, único por registrador. `huella_solicitud` guarda un SHA-256 que Finanzas compara antes de devolver el resultado anterior en un reintento.
 - Cada combinación de origen, evento y destinatario produce como máximo un aviso. La recepción del evento y la expansión de destinatarios deberán guardarse en una sola transacción en Usuarios.
 
-Los permisos por persona, la existencia de identificadores externos, la creación conjunta de cada operación y su evento, y la comprobación de que una reserva esté aprobada antes de pagar se implementarán en Spring Boot. La base de datos no sustituye esas comprobaciones.
+Los permisos por persona, la creación conjunta de cada reserva o movimiento y su evento, y la comprobación de que una reserva esté aprobada antes de pagar están implementados en Spring Boot. Las referencias externas se consultan mediante APIs. La entrega de avisos, la recepción idempotente y la bandeja privada también están implementadas. La base de datos no sustituye esas comprobaciones.
 
 ## Acceso y seguridad
 
@@ -35,7 +37,7 @@ Las siete tablas tienen RLS habilitado. Los roles `rol_servicio_usuarios`, `rol_
 
 Las políticas permiten al servicio acceder a sus datos; no son políticas por vecino. Las reglas por usuario se aplicarán en el backend después de validar el token y el perfil. `anon`, `authenticated` y `service_role` no reciben permisos en estos esquemas. Los movimientos financieros y los eventos recibidos no pueden actualizarse ni borrarse con los permisos de sus servicios.
 
-El propietario administrativo de la base conserva acceso para migraciones. Los futuros usuarios de conexión heredarán únicamente el rol del servicio correspondiente. No se usará la cuenta administrativa para ejecutar la aplicación.
+El propietario administrativo de la base conserva acceso para migraciones. Las tres identidades de conexión heredan únicamente el rol del servicio correspondiente. La aplicación no utiliza la cuenta administrativa.
 
 `config.jsonc` es configuración de desarrollo local, no una copia del proyecto remoto. Usa PostgreSQL 17, no expone los esquemas de negocio por la Data API y desactiva el registro público local. El ajuste remoto de registro público también se verificó desactivado mediante la API de configuración de Auth.
 
@@ -61,12 +63,12 @@ Ese comando solo genera el archivo local; no despliega cambios. Antes de usar ot
 
 Las pruebas usan UUID aleatorios y terminan con `ROLLBACK`. Después se contó cada tabla y las siete quedaron con cero filas. Se verificó una migración registrada y RLS en todas las tablas.
 
-El conector no permite asumir los roles recién creados mediante `SET ROLE`; la comprobación inicial usó los privilegios del catálogo. Después se probaron las conexiones reales de Usuarios y Reservas con identidades propias, sin ampliar sus permisos. Reservas comprobó también versiones y reversión transaccional con datos temporales, y ambas tablas de su esquema quedaron nuevamente con cero filas. La conexión de Finanzas y las pruebas de aprobaciones en transacciones paralelas siguen pendientes.
+El conector no permite asumir los roles recién creados mediante `SET ROLE`; la comprobación inicial usó los privilegios del catálogo. Después se probaron las conexiones reales de los tres servicios con identidades propias, sin ampliar sus permisos. Reservas comprobó versiones y reversión transaccional con datos temporales. Finanzas comprobó importes, doble pago, reintentos, sumas exactas, paginación, inmutabilidad contable y reversión conjunta de movimiento y evento. Los datos de estas pruebas se revierten; las pruebas de carga con aprobaciones y pagos simultáneos siguen pendientes.
 
 La revisión inicial señaló índices aún sin uso, esperables en una base vacía; se revisarán con carga real antes de eliminarlos. [Detalle del aviso de índices sin uso](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index). La revisión posterior señaló la protección contra contraseñas filtradas de Auth como desactivada; se debe revisar su disponibilidad y configuración en el proyecto. [Detalle de la protección de contraseñas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 
 ## Siguiente etapa
 
-Implementar Finanzas y conectar la comprobación de reservas aprobadas para registrar pagos. Usuarios y Reservas ya se conectan a PostgreSQL y la comunicación entre ellos se probó con las cuentas reales. La entrega de eventos pendientes y los avisos se completarán posteriormente.
+Implementar la API externa. Android consume las APIs y dispone de almacenamiento local de consulta, sin cambiar las tablas de Supabase. Los tres servicios ya se conectan a PostgreSQL y se comprobó su comunicación con las cuentas reales, incluida la entrega de eventos y la bandeja de avisos. Esta etapa no requirió tablas ni permisos nuevos. Los guiones de `operacion/` reprograman únicamente un evento pendiente identificado por UUID; su uso y las pruebas están en [Configurar avisos](../documentacion/ConfigurarAvisos.md).
 
 Fuentes: [integración con GitHub y directorio de trabajo](https://supabase.com/docs/guides/deployment/branching/github-integration), [roles PostgreSQL](https://supabase.com/docs/guides/database/postgres/roles) y [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).

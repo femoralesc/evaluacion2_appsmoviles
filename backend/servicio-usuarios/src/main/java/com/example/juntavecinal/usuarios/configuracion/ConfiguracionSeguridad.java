@@ -27,6 +27,7 @@ public class ConfiguracionSeguridad {
             .requestCache(cache -> cache.disable())
             .authorizeHttpRequests(rutas -> rutas
                 .requestMatchers(HttpMethod.GET, "/interno/v1/usuarios/*/autorizacion").hasAuthority("SERVICIO_INTERNO")
+                .requestMatchers(HttpMethod.POST, "/interno/v1/avisos").hasAuthority("SERVICIO_INTERNO")
                 .anyRequest().denyAll())
             .exceptionHandling(excepciones -> excepciones
                 .authenticationEntryPoint((solicitud, respuesta, error) -> errores.escribir(respuesta, 401, "SERVICIO_NO_AUTORIZADO", "El servicio no está autorizado."))
@@ -46,6 +47,8 @@ public class ConfiguracionSeguridad {
                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/sesiones", "/api/v1/sesiones/renovaciones").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/usuarios/actual").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/v1/avisos").authenticated()
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/avisos/*/lectura", "/api/v1/avisos/lectura").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/sesiones/actual").authenticated()
                 .anyRequest().denyAll())
             .oauth2ResourceServer(recurso -> recurso.jwt(Customizer.withDefaults())

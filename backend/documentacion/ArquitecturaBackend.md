@@ -1,12 +1,12 @@
 # Arquitectura del backend de Junta Vecinal
 
-Fecha: 3 de diciembre de 2026.
+Fecha: 4 de diciembre de 2026.
 
-Este documento define el backend por etapas. Usuarios implementa sesiones, perfiles y consulta interna de autorización. Reservas implementa solicitudes, disponibilidad, edición, cancelación y decisiones de Directiva. Ambos servicios usan identidades PostgreSQL separadas y su comunicación HTTP real se comprobó con las tres cuentas de evaluación. El registro público de Auth se verificó desactivado. Finanzas, la entrega de avisos y la conexión de Android siguen pendientes. El detalle está en [Base de datos](../supabase/LEEME.md), [Usuarios](../servicio-usuarios/LEEME.md) y [Reservas](../servicio-reservas/LEEME.md).
+Este documento define el backend por etapas. Usuarios implementa sesiones, perfiles y consulta interna de autorización. Reservas implementa solicitudes, disponibilidad, edición, cancelación y decisiones de Directiva. Finanzas implementa movimientos, pagos de reservas aprobadas, estado de pago y resúmenes mensuales. Los tres servicios usan identidades PostgreSQL separadas; las pruebas verifican persistencia y llamadas HTTP reales con las cuentas de evaluación. El registro público de Auth se verificó desactivado. La entrega de avisos y la bandeja en Usuarios están implementadas. Android consume las APIs y dispone de sesión y caché locales cifradas. El detalle y el alcance de las pruebas están en [Base de datos](../supabase/LEEME.md), [Usuarios](../servicio-usuarios/LEEME.md), [Reservas](../servicio-reservas/LEEME.md) y [Finanzas](../servicio-finanzas/LEEME.md).
 
 ## Separación de responsabilidades
 
-Se implementarán tres aplicaciones Spring Boot independientes, cada una con su propio `pom.xml`, configuración, pruebas y conexión de datos. Un solo repositorio permite versionarlas juntas; cada servicio podrá arrancar por separado.
+Se implementaron tres aplicaciones Spring Boot independientes, cada una con su propio `pom.xml`, configuración, pruebas y conexión de datos. Un solo repositorio permite versionarlas juntas; cada servicio puede arrancar por separado.
 
 | Servicio | Puerto local previsto | Responsabilidad | Datos propios en PostgreSQL |
 | --- | --- | --- | --- |
@@ -106,7 +106,7 @@ Los permisos se comprobarán en cada servicio, aunque Android también oculte la
 
 ## Contratos HTTP iniciales
 
-La tabla incluye contratos implementados y previstos; los LEEME de Usuarios y Reservas identifican las rutas disponibles. Finanzas y los avisos permanecen pendientes. Todas las rutas públicas exigen sesión salvo crear y renovar una sesión. La salud está en `/actuator/health` sin detalles privados.
+Las rutas de los tres servicios y de avisos están implementadas; sus LEEME y la guía de avisos detallan los contratos y verificaciones. Todas las rutas públicas exigen sesión salvo crear y renovar una sesión. La salud está en `/actuator/health` sin detalles privados.
 
 | Servicio | Método y ruta | Uso |
 | --- | --- | --- |
@@ -158,7 +158,7 @@ No se necesita una transacción que abarque los tres servicios: una reserva apro
 
 ### Entrega de avisos
 
-Reservas y Finanzas guardarán sus eventos pendientes junto con la operación de negocio. Después de confirmar la transacción, un proceso programado los enviará por HTTP a Usuarios y reintentará los fallidos con espera progresiva. Los eventos agotados quedarán registrados para revisión y reenvío; un fallo de avisos no revertirá una reserva o un pago ya confirmado.
+Reservas y Finanzas guardan sus eventos pendientes junto con la operación de negocio. Después de confirmar la transacción, un proceso programado los envía por HTTP a Usuarios y reintenta los fallidos con espera progresiva. Los eventos agotados quedan registrados para revisión y reenvío; un fallo de avisos no revierte una reserva o un pago ya confirmado. La guía [Configurar avisos](ConfigurarAvisos.md) describe bloqueos, límites, operación y pruebas reales.
 
 | Evento | Destinatarios |
 | --- | --- |
@@ -168,13 +168,13 @@ Reservas y Finanzas guardarán sus eventos pendientes junto con la operación de
 | Pago registrado | Solicitante y quien registró |
 | Movimiento manual registrado | Quien registró y perfiles activos de Directiva |
 
-Usuarios resolverá y persistirá los destinatarios en la primera recepción válida del evento; los reintentos no volverán a expandir la lista. La bandeja se actualizará al consultar la API; las notificaciones push quedan fuera de esta entrega. Los avisos pueden aparecer después de la operación por esta entrega diferida.
+Usuarios resuelve y persiste los destinatarios en la primera recepción válida del evento; los reintentos no vuelven a expandir la lista. La bandeja se actualiza al consultar la API; las notificaciones push quedan fuera de esta entrega. Los avisos pueden aparecer después de la operación por esta entrega diferida.
 
 ## Relación con Android y la API externa
 
-`RepositorioAcceso` será sustituido por el cliente de Usuarios y `RepositorioAvisos` por su API de bandeja. Las funciones de `RepositorioJuntaVecinal` se repartirán entre clientes de Reservas y Finanzas. Los ViewModel mantendrán el estado de carga, datos y errores; las reglas y los permisos definitivos estarán en el backend.
+`RepositorioAcceso` consume Usuarios y `RepositorioAvisos` su API de bandeja. `RepositorioJuntaVecinal` consume Reservas y Finanzas. El ViewModel mantiene el estado de carga, guardado, datos y errores; las reglas y los permisos definitivos permanecen en el backend. La guía [Integrar Android](../../documentacion/IntegrarAndroid.md) detalla configuración y pruebas.
 
-La propiedad de una reserva se comprobará por `idSolicitante`, reemplazando la comparación actual por `nombreSolicitante`. Android consultará pagos en Finanzas al mostrar reservas; no dependerá de descargar todos los movimientos para inferir si existe un pago. El diseño de almacenamiento local se abordará al integrar Android.
+La propiedad de una reserva se comprueba por `idSolicitante`. Android consulta pagos en Finanzas al mostrar reservas, sin depender de la lista de movimientos. La sesión y las consultas se guardan cifradas en SQLite privado; las copias vigentes permiten consultar sin conexión y bloquean escrituras. Los datos oficiales permanecen en Supabase. Consulta [Almacenamiento local](../../documentacion/AlmacenamientoLocal.md).
 
 Se mantiene como candidata una API externa de feriados. Su cliente viviría en Reservas y aportaría información al seleccionar una fecha; un feriado no impedirá reservar salvo que se defina expresamente esa regla. Se revisarán proveedor, cobertura de Chile y condiciones en su propia etapa. Supabase Auth y PostgreSQL no reemplazan esa integración funcional prevista para la evaluación.
 
@@ -198,7 +198,7 @@ Las reglas puras tendrán pruebas unitarias. Las rutas tendrán pruebas HTTP y l
 3. Crear Usuarios e implementar sesión, validación de perfil y permisos. Provisionar cuentas de evaluación.
 4. Implementar Reservas y comprobar disponibilidad, estados y concurrencia.
 5. Crear Finanzas, conectar la validación de reservas e implementar pagos y resúmenes.
-6. Implementar entrega fiable y bandeja de avisos; integrar las APIs con Android y almacenamiento local.
+6. Entrega fiable y bandeja de avisos implementadas; Android consume las APIs y dispone de almacenamiento local con modo de consulta.
 7. Revisar e integrar la API externa; completar pruebas, documentación operativa y APK firmado en sus etapas.
 
 La reorganización de Android en `frontend/` sigue pendiente y se hará como una tarea separada. No se moverán sus archivos ni se crearán recursos remotos como parte de este documento.

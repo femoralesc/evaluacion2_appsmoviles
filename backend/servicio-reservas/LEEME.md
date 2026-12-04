@@ -25,7 +25,7 @@ El solicitante se obtiene del identificador del JWT y del perfil verificado en U
 
 Los estados finales no se pueden editar. La versión enviada debe coincidir con la almacenada; `@Version` genera una actualización condicionada por la versión anterior y el disparador de PostgreSQL mantiene el incremento. La unicidad parcial del bloque aprobado resuelve conflictos que ocurran después de consultar disponibilidad.
 
-Cada escritura y su evento pendiente se guardan en la misma transacción. JPA administra la reserva y `JdbcClient` inserta el evento usando el mismo DataSource y la misma transacción. Se probó que un fallo del evento revierte también la reserva. Los eventos todavía no se envían a Usuarios: la entrega y la bandeja de avisos se implementarán en su etapa.
+Cada escritura y su evento pendiente se guardan en la misma transacción. JPA administra la reserva y `JdbcClient` inserta el evento usando el mismo DataSource y la misma transacción. Se probó que un fallo del evento revierte también la reserva. El programador entrega los eventos a Usuarios después de confirmar la operación, con reintentos acotados y confirmación del identificador y origen. La [guía de avisos](../documentacion/ConfigurarAvisos.md) explica su configuración y revisión.
 
 Las respuestas de error son JSON: 400 para datos inválidos, 401 para ausencia o invalidez de sesión, 403 para rol insuficiente o perfil inactivo, 404 para una reserva inexistente o ajena, 409 para versiones, estados o bloques en conflicto, y 503 si Usuarios o los datos no están disponibles.
 
@@ -35,7 +35,7 @@ Las respuestas de error son JSON: 400 para datos inválidos, 401 para ausencia o
 
 La migración `20261204010416_preparar_conexion_reservas.sql` prepara esa identidad inicialmente sin contraseña y con `NOLOGIN`. El usuario ya la activó y configuró su contraseña local; la conexión real quedó verificada. Para reproducirlo en otro entorno, la activación y contraseña se configuran de forma privada, fuera de Git.
 
-`CLAVE_SERVICIO_USUARIOS` debe coincidir con `CLAVE_INTERNA_RESERVAS` de Usuarios. Se generaron y sincronizaron claves aleatorias de 32 bytes en los dos archivos privados, sin incluirlas en el código. La clave de Finanzas también se preparó para su futura integración. Una copia en otro computador necesitará los archivos privados correspondientes o recrear estas claves coincidentes.
+`CLAVE_SERVICIO_USUARIOS` debe coincidir con `CLAVE_INTERNA_RESERVAS` de Usuarios. Se generaron y sincronizaron claves aleatorias de 32 bytes en los dos archivos privados, sin incluirlas en el código. `CLAVE_INTERNA_FINANZAS` coincide con la clave de su cliente en Finanzas; la consulta interna entre ambos ya fue comprobada. Una copia en otro computador necesitará los archivos privados correspondientes o recrear estas claves coincidentes.
 
 El cliente de Usuarios tiene tiempos de espera y no sigue redirecciones. Su dirección debe ser HTTPS o HTTP de localhost durante el desarrollo. Para despliegue se requieren HTTPS y restricción de red de las rutas internas. Si Usuarios no responde o no puede comprobarse el perfil, Reservas rechaza la operación sin escribir datos.
 
@@ -58,6 +58,8 @@ Set-Location backend/servicio-reservas
 Mantén el directorio de trabajo en la carpeta del servicio para que encuentre su archivo privado. El inicio de sesión se hace en Usuarios, puerto 8081, y el token devuelto se envía a Reservas, puerto 8080, en `Authorization: Bearer TOKEN_DE_ACCESO`.
 
 ## Pruebas y resultados
+
+La etapa de avisos añade 13 pruebas automáticas y 4 de PostgreSQL real a este servicio. El total automático actual es **44**. Las nuevas pruebas remotas se activan con `AVISOS_PROBAR_CONEXION_REAL=true` y `-Dtest=PruebasPersistenciaEntregas`; cubren confirmación, recuperación, agotamiento de intentos y reprogramación con el guion operativo. El escenario con los tres servicios comprobó una entrega real tras recuperar Usuarios y no dejó datos temporales.
 
 - **31 pruebas automáticas correctas** de reglas, formularios, permisos, respuestas HTTP y cliente de Usuarios simulado.
 - **6 pruebas reales de arranque y persistencia correctas**: salud, aislamiento del esquema, guardado de reserva con eventos, versiones, rechazo de bloque duplicado y reversión por fallo del evento.
@@ -87,7 +89,7 @@ Las restricciones y las versiones se comprobaron en PostgreSQL real; las pruebas
 
 ## Estado y siguientes etapas
 
-Usuarios y Reservas están conectados y verificados. Finanzas, la entrega de avisos, la API externa y la conexión de Android siguen pendientes. El registro público de Auth ya se verificó desactivado y el acceso por correo permanece habilitado.
+Usuarios, Reservas y Finanzas están implementados y conectados, incluida la entrega de avisos. Android consume las APIs y dispone de almacenamiento local de consulta; sigue pendiente la API externa. El registro público de Auth ya se verificó desactivado y el acceso por correo permanece habilitado.
 
 Los asesores de Supabase completaron las revisiones y señalaron una configuración pendiente de Auth: la protección frente a contraseñas filtradas está desactivada. Se debe revisar su disponibilidad y configuración en el proyecto antes de habilitarla; no se contrataron servicios ni se cambiaron planes. [Detalle de la protección de contraseñas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 

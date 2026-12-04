@@ -1,6 +1,6 @@
 # Servicio de Usuarios
 
-Aplicación Spring Boot 4.2.0, Java 17 y Maven Wrapper. Su puerto local es `8081`. Implementa sesiones mediante Supabase Auth y perfiles mediante Spring Data JPA sobre `usuarios.perfiles`.
+Aplicación Spring Boot 4.2.0, Java 17 y Maven Wrapper. Su puerto local es `8081`. Implementa sesiones mediante Supabase Auth, perfiles mediante Spring Data JPA y recepción de eventos y bandeja de avisos mediante JDBC sobre su esquema privado.
 
 ## Rutas implementadas
 
@@ -11,9 +11,13 @@ Aplicación Spring Boot 4.2.0, Java 17 y Maven Wrapper. Su puerto local es `8081
 | `DELETE /api/v1/sesiones/actual` | Token de acceso en `Authorization: Bearer ...` | 204; revoca la renovación de la sesión actual |
 | `GET /api/v1/usuarios/actual` | Token de acceso | Perfil público; no incluye el correo de autenticación |
 | `GET /interno/v1/usuarios/{id}/autorizacion` | `X-Clave-Servicio` | Identificador, nombre, rol y estado activo para Reservas o Finanzas |
+| `POST /interno/v1/avisos` | `X-Clave-Servicio`; `idEvento`, `tipoEvento`, `datos` | Recepción transaccional; 201 nueva o 200 repetida |
+| `GET /api/v1/avisos` | Token; `pagina`, `tamano`, `soloNoLeidos` opcionales | Bandeja propia y conteos |
+| `PATCH /api/v1/avisos/{id}/lectura` | Token | Aviso propio leído; 404 para un aviso ajeno |
+| `PATCH /api/v1/avisos/lectura` | Token | Cantidad de avisos propios marcados |
 | `GET /actuator/health` | Sin credenciales | Estado del servicio y su conexión de datos, sin detalles privados |
 
-Las rutas de avisos siguen pendientes. Las cuentas se provisionan administrativamente: no existe registro público ni endpoint para asignarse roles.
+Las rutas de avisos y su recepción idempotente están implementadas. La [guía de avisos](../documentacion/ConfigurarAvisos.md) detalla destinatarios, validación, reintentos y pruebas. Las cuentas se provisionan administrativamente: no existe registro público ni endpoint para asignarse roles.
 
 Las tres cuentas de evaluación están confirmadas y vinculadas a los perfiles `vecino`, `directiva` y `tesoreria`. Los tres casos de sesiones reales pasaron: inicio, perfil y rol, renovación, cierre y rechazo de renovación posterior al cierre. El archivo privado `credenciales-evaluacion.properties` está excluido de Git. El registro público remoto se verificó desactivado y el acceso por correo permanece habilitado.
 
@@ -59,13 +63,15 @@ La API usa tokens en cabeceras y no utiliza cookies de sesión. Las respuestas d
 
 El inicio y la renovación están limitados a veinte intentos por minuto y dirección IP, en memoria y con un máximo de diez mil direcciones activas. El filtro no confía en `X-Forwarded-For` enviado por el cliente. Esta versión supone una sola instancia; un despliegue con proxy o varias réplicas requerirá un límite compartido y configurar explícitamente qué proxies son de confianza. Los mensajes de usuario inexistente y contraseña incorrecta coinciden, aunque no se garantiza tiempo de respuesta idéntico.
 
-Las claves internas de Reservas y Finanzas deben ser distintas, aleatorias y de al menos 32 caracteres. Si están vacías, las rutas internas rechazan el acceso. No se comparten con Android. Se configurarán al integrar esos servicios; en despliegue deberán protegerse además con HTTPS y restricción de red.
+Las claves internas de Reservas y Finanzas deben ser distintas, aleatorias y de al menos 32 caracteres. Si están vacías, las rutas internas rechazan el acceso. No se comparten con Android. Ya se configuraron en los archivos privados y se comprobaron las consultas de ambos servicios; en despliegue deberán protegerse además con HTTPS y restricción de red.
 
 Se devuelven errores JSON con `codigo`, `mensaje`, `erroresCampos` e `idSeguimiento`: 400 para formularios inválidos, 401 para acceso o token inválido, 403 para perfil desactivado o permiso insuficiente, 404 para perfil ausente, 429 para demasiados intentos y 503 para indisponibilidad de Auth o datos.
 
 ## Verificación de esta etapa
 
-La compilación y el empaquetado finalizaron correctamente. Se ejecutaron **41 pruebas automáticas correctas** y después **la prueba adicional de conexión real también pasó**, usando el archivo privado configurado por el usuario. Esa prueba sigue desactivada por defecto para no exigir credenciales remotas en cada compilación. Las pruebas cubren:
+La etapa de avisos eleva el total a **63 pruebas automáticas correctas**. Añade **10 pruebas transaccionales de PostgreSQL correctas**, activadas con `AVISOS_PROBAR_CONEXION_REAL=true` y `-Dtest=PruebasPersistenciaAvisos`. Se verificaron además las bandejas con las tres cuentas reales y la recepción de eventos de ambos emisores, incluyendo entregas repetidas, contenido alterado y lectura de avisos ajenos. Los datos temporales se retiraron y las sesiones se cerraron. La guía de avisos detalla el escenario completo y sus límites.
+
+En la etapa inicial de Usuarios, la compilación y el empaquetado finalizaron correctamente. Se ejecutaron **41 pruebas automáticas correctas** y después **la prueba adicional de conexión real también pasó**, usando el archivo privado configurado por el usuario. Esa prueba sigue desactivada por defecto para no exigir credenciales remotas en cada compilación. Las pruebas cubren:
 
 - Inicio de sesión, normalización del nombre, contraseña incorrecta y perfil inactivo.
 - Identidad del token frente al perfil y lectura del rol desde PostgreSQL mediante dobles de prueba.

@@ -17,7 +17,7 @@ import java.time.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(properties="avisos.entrega.habilitada=false",webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @EnabledIfEnvironmentVariable(named="RESERVAS_PROBAR_MICROSERVICIOS",matches="true")
 class PruebasMicroservicios {
     private static final Properties claves=new Properties();

@@ -25,7 +25,7 @@ public class ManejadorErrores {
             campos.putIfAbsent(campo.getField(), campo.getDefaultMessage()));
         return responder(HttpStatus.BAD_REQUEST, "DATOS_INVALIDOS", "Revisa los campos del formulario.", campos);
     }
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, org.springframework.web.bind.ServletRequestBindingException.class})
     public ResponseEntity<ErrorApi> manejarFormato(Exception error) {
         return responder(HttpStatus.BAD_REQUEST, "FORMATO_INVALIDO", "El formato de la solicitud no es válido.", Map.of());
     }
