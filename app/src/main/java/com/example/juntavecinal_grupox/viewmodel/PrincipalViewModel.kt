@@ -19,7 +19,8 @@ import java.util.Locale
 class PrincipalViewModel(
     private val acceso: RepositorioAcceso = RepositorioAcceso(),
     private val repositorio: RepositorioJuntaVecinal = RepositorioJuntaVecinal(acceso),
-    private val avisos: RepositorioAvisos = RepositorioAvisos(acceso)
+    private val avisos: RepositorioAvisos = RepositorioAvisos(acceso),
+    private val feriados: RepositorioFeriados = RepositorioFeriados()
 ) : ViewModel() {
     private val _estadoAplicacion = MutableStateFlow(EstadoAplicacion())
     val estadoAplicacion = _estadoAplicacion.asStateFlow()
@@ -29,6 +30,8 @@ class PrincipalViewModel(
     private var generacion = 0L
     private var consultaDisponibilidad: Job? = null
     private var versionDisponibilidad = 0L
+    private var consultaFeriados: Job? = null
+    private var versionFeriados = 0L
     private var trabajoCarga: Job? = null
     private fun mesActual() = YearMonth.now(ZoneId.of("America/Santiago")).plusMonths(_estadoAplicacion.value.desplazamientoMes.toLong())
 
@@ -71,6 +74,7 @@ class PrincipalViewModel(
     fun cerrarSesion() {
         generacion++
         consultaDisponibilidad?.cancel()
+        consultaFeriados?.cancel()
         trabajoCarga?.cancel()
         while(_eventoNavegacion.tryReceive().isSuccess) { }
         _estadoAplicacion.value = EstadoAplicacion(cargando=true)
@@ -202,6 +206,32 @@ class PrincipalViewModel(
             } catch(error: CancellationException) { throw error }
             catch(error: Exception) { if(inicio==generacion && consulta==versionDisponibilidad) _estadoAplicacion.update { it.copy(errorDisponibilidad=mensaje(error)) } }
             finally { if(inicio==generacion && consulta==versionDisponibilidad) _estadoAplicacion.update { it.copy(consultandoDisponibilidad=false) } }
+        }
+    }
+    fun consultarFeriados(fecha: String, actualizar: Boolean = false) {
+        val consulta = ++versionFeriados
+        consultaFeriados?.cancel()
+        _estadoAplicacion.update { it.copy(estadoFeriados=EstadoFeriados(fecha=fecha)) }
+        if(fecha.isBlank() || _estadoAplicacion.value.usuarioActual==null) return
+        val elegida = runCatching { LocalDate.parse(fecha,DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT)) }.getOrNull()
+        if(elegida==null) {
+            _estadoAplicacion.update { it.copy(estadoFeriados=EstadoFeriados(fecha=fecha,error="Selecciona una fecha válida para consultar los feriados.")) }
+            return
+        }
+        val inicio = generacion
+        _estadoAplicacion.update { it.copy(estadoFeriados=EstadoFeriados(fecha=fecha,consultando=true)) }
+        consultaFeriados = viewModelScope.launch {
+            try {
+                val delDia = feriados.obtener(elegida.year,actualizar).filter { it.fecha==elegida }
+                if(inicio==generacion && consulta==versionFeriados) _estadoAplicacion.update {
+                    it.copy(estadoFeriados=EstadoFeriados(fecha=fecha,consultados=true,feriados=delDia))
+                }
+            } catch(error: CancellationException) { throw error }
+            catch(error: Exception) {
+                if(inicio==generacion && consulta==versionFeriados) _estadoAplicacion.update {
+                    it.copy(estadoFeriados=EstadoFeriados(fecha=fecha,error="No se pudieron consultar los feriados. Puedes reintentar o continuar con tu solicitud."))
+                }
+            }
         }
     }
     private suspend fun escribir(permitido: Boolean,exito: String,destino: RutasAplicacion? = null,accion: suspend ()->Unit): Boolean {

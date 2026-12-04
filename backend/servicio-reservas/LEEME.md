@@ -89,7 +89,7 @@ Las restricciones y las versiones se comprobaron en PostgreSQL real; las pruebas
 
 ## Estado y siguientes etapas
 
-Usuarios, Reservas y Finanzas están implementados y conectados, incluida la entrega de avisos. Android consume las APIs y dispone de almacenamiento local de consulta; sigue pendiente la API externa. El registro público de Auth ya se verificó desactivado y el acceso por correo permanece habilitado.
+Usuarios, Reservas y Finanzas están implementados y conectados, incluida la entrega de avisos. Android consume las APIs, dispone de almacenamiento local de consulta y consulta directamente la [API externa de feriados](../../documentacion/ApiFeriados.md). Los avisos de feriados no alteran las reglas de disponibilidad de este servicio. El registro público de Auth ya se verificó desactivado y el acceso por correo permanece habilitado.
 
 Los asesores de Supabase completaron las revisiones y señalaron una configuración pendiente de Auth: la protección frente a contraseñas filtradas está desactivada. Se debe revisar su disponibilidad y configuración en el proyecto antes de habilitarla; no se contrataron servicios ni se cambiaron planes. [Detalle de la protección de contraseñas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 

@@ -41,7 +41,9 @@ class PruebasFlujoRemoto {
         interfaz.onNodeWithText("Contraseña").performTextInput("clave-prueba")
         interfaz.onNodeWithText("Ingresar").performClick()
         esperarTexto("Hola, Vecina de prueba")
+        interfaz.waitUntil(20000) { interfaz.onAllNodes(hasText("Solicitar arriendo") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         interfaz.onNodeWithText("Solicitar arriendo").performClick()
+        esperarTexto("Seleccionar fecha")
         interfaz.onNodeWithText("Seleccionar fecha").performClick()
         onView(withId(android.R.id.button1)).perform(click())
         esperarTexto("09:00 · Disponible")

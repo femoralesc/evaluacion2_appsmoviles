@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,10 +29,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.example.juntavecinal_grupox.model.EstadoAplicacion
-import com.example.juntavecinal_grupox.model.FeriadoDto
 import com.example.juntavecinal_grupox.model.Reserva
 import com.example.juntavecinal_grupox.model.bloquesHorarios
-import com.example.juntavecinal_grupox.repository.ClienteFeriados
+import com.example.juntavecinal_grupox.ui.componentes.AvisoFeriados
 import com.example.juntavecinal_grupox.ui.componentes.TituloSeccion
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -47,6 +44,7 @@ fun PantallaFormularioReserva(
     estadoRemoto: EstadoAplicacion,
     reservaInicial: Reserva? = null,
     alConsultarFecha: (String) -> Unit,
+    alReintentarFeriados: () -> Unit,
     alVolver: () -> Unit,
     alEnviar: suspend (fecha: String, hora: String, motivo: String) -> Boolean
 ) {
@@ -54,31 +52,6 @@ fun PantallaFormularioReserva(
     var hora by rememberSaveable { mutableStateOf(reservaInicial?.hora.orEmpty()) }
     var motivo by rememberSaveable { mutableStateOf(reservaInicial?.motivo.orEmpty()) }
     var mensajeError by rememberSaveable { mutableStateOf<String?>(null) }
-
-    // --- NUEVO: Estado y consumo de API externa de feriados ---
-    var feriados by remember { mutableStateOf<List<FeriadoDto>>(emptyList()) }
-    LaunchedEffect(Unit) {
-        try {
-            feriados = ClienteFeriados.api.obtenerFeriados(2026, "CL")
-        } catch (e: Exception) {
-            feriados = emptyList()
-        }
-    }
-
-    // Convierte "dd/MM/yyyy" (formato de tu app) a "yyyy-MM-dd" (formato de la API)
-    val feriadoSeleccionado = remember(fecha, feriados) {
-        if (fecha.isEmpty() || feriados.isEmpty()) null
-        else {
-            runCatching {
-                val parserApp = SimpleDateFormat("dd/MM/yyyy", Locale.ROOT)
-                val formatoApi = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
-                val dateObj = parserApp.parse(fecha)
-                val fechaIso = dateObj?.let { formatoApi.format(it) }
-                feriados.find { it.fecha == fechaIso }
-            }.getOrNull()
-        }
-    }
-    // ----------------------------------------------------------
 
     var guardado by rememberSaveable { mutableStateOf(false) }
     var enviando by remember { mutableStateOf(false) }
@@ -143,23 +116,7 @@ fun PantallaFormularioReserva(
             Text(fecha.ifEmpty { "Seleccionar fecha" })
         }
 
-        // --- NUEVO: Tarjeta de aviso si la fecha elegida es feriado en Chile ---
-        feriadoSeleccionado?.let { feriado ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer
-                )
-            ) {
-                Text(
-                    text = "Día feriado en Chile (${feriado.nombreLocal}). La aprobación queda sujeta a disponibilidad de la directiva.",
-                    modifier = Modifier.padding(12.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-        }
-        // ----------------------------------------------------------------------
+        if(estadoRemoto.estadoFeriados.fecha==fecha) AvisoFeriados(estadoRemoto.estadoFeriados,alReintentarFeriados)
 
         if (intentoEnviar && fecha.isEmpty()) {
             Text("Selecciona una fecha.", color = MaterialTheme.colorScheme.error)

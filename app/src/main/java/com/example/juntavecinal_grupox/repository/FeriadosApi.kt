@@ -7,7 +7,7 @@ import retrofit2.http.Path
 interface FeriadosApi {
     @GET("api/v3/PublicHolidays/{anio}/{codigoPais}")
     suspend fun obtenerFeriados(
-        @Path("anio") anio: Int = 2026,
+        @Path("anio") anio: Int,
         @Path("codigoPais") codigoPais: String = "CL"
     ): List<FeriadoDto>
 }

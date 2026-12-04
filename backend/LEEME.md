@@ -8,7 +8,7 @@ El backend comparte repositorio con Android y se organiza por microservicios Spr
 | [Reservas](servicio-reservas/LEEME.md) | 8080 | Solicitudes, disponibilidad, edición, cancelación y decisiones de Directiva implementadas; comunicación real con Usuarios comprobada |
 | [Finanzas](servicio-finanzas/LEEME.md) | 8082 | Movimientos, pagos de reservas aprobadas y resúmenes implementados; persistencia y comunicación con Usuarios y Reservas comprobadas |
 
-La entrega de eventos desde Reservas y Finanzas y la bandeja de avisos en Usuarios están implementadas y comprobadas. Android ya consume estas APIs y dispone de sesión y caché local cifradas para consulta sin conexión. La API externa y el APK firmado siguen pendientes. Android continúa en su ubicación actual; su traslado a `frontend/` se hará por separado.
+La entrega de eventos desde Reservas y Finanzas y la bandeja de avisos en Usuarios están implementadas y comprobadas. Android consume estas APIs y dispone de sesión y caché local cifradas para consulta sin conexión. La [API externa de feriados](../documentacion/ApiFeriados.md) se consume directamente desde Android; el APK firmado sigue pendiente. Android continúa en su ubicación actual; su traslado a `frontend/` se hará por separado.
 
 ## Ejecución
 
@@ -51,8 +51,8 @@ Los perfiles Vecino, Directiva y Tesorería están vinculados a cuentas confirma
 
 ## Próximas etapas
 
-1. Incorporar una API externa útil para la aplicación.
-2. Completar las pruebas de evaluación, documentación operativa y generación del APK firmado.
+1. Completar las pruebas de evaluación y la documentación operativa.
+2. Generar y comprobar el APK firmado para emulador y teléfono.
 
 La compilación de cada servicio se verifica con `.\mvnw.cmd verify` desde su carpeta. Las pruebas remotas requieren activar explícitamente las variables indicadas en su documentación; no se necesitan contraseñas para ejecutar las pruebas automáticas por defecto.
 

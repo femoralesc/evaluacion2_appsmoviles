@@ -1,6 +1,6 @@
 # Android conectado con el backend
 
-La aplicación usa las APIs de Usuarios, Reservas y Finanzas. El acceso, los perfiles, las reservas, la disponibilidad, los pagos, los resúmenes y la bandeja de avisos proceden del servidor. Se retiraron las cuentas y listas de demostración del código principal.
+La aplicación usa las APIs de Usuarios, Reservas y Finanzas. El acceso, los perfiles, las reservas, la disponibilidad, los pagos, los resúmenes y la bandeja de avisos proceden del servidor. Se retiraron las cuentas y listas de demostración del código principal. Android también consume la [API externa de feriados de Nager.Date](ApiFeriados.md), con avisos informativos al elegir la fecha de una reserva.
 
 ## Organización
 
@@ -118,7 +118,7 @@ La validación de reglas de negocio y PostgreSQL corresponde además a las prueb
 
 ## Resultado de la verificación
 
-La integración inicial completó 35 pruebas unitarias, una prueba adicional de los repositorios con las tres cuentas reales y el recorrido de interfaz en Android 17. La etapa de almacenamiento amplía la suite a **52 pruebas unitarias**, ocho casos de SQLite y Keystore y un recorrido de interfaz sin conexión; también se volvió a comprobar el recorrido de reservas y avisos. La prueba optativa con los servicios reales no se ejecuta por defecto. Consulta [Almacenamiento local](AlmacenamientoLocal.md) para reproducir los escenarios nuevos.
+La integración inicial completó 35 pruebas unitarias, una prueba adicional de los repositorios con las tres cuentas reales y el recorrido de interfaz en Android 17. La etapa de almacenamiento añadió hasta 52 pruebas unitarias, ocho casos de SQLite y Keystore y un recorrido de interfaz sin conexión. La integración de feriados amplía la suite automática a **68 pruebas unitarias** y añade cuatro escenarios de interfaz; las comprobaciones con microservicios y proveedor reales son optativas y se omiten por defecto. Consulta [Almacenamiento local](AlmacenamientoLocal.md) y [API de feriados](ApiFeriados.md) para reproducirlas.
 
 ## Referencias técnicas
 

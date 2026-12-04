@@ -158,13 +158,15 @@ private fun NavegacionSesion(modelo: PrincipalViewModel,controlador: NavHostCont
                 composable(RutasAplicacion.Perfil.ruta) { estado.usuarioActual?.let { PantallaPerfil(it,modelo::cerrarSesion) } }
                 composable(RutasAplicacion.FormularioReserva.ruta) {
                     if(modelo.puedeAcceder(RutasAplicacion.FormularioReserva)) PantallaFormularioReserva(
-                        estadoRemoto=estado,alConsultarFecha=modelo::consultarDisponibilidad,alVolver=modelo::volver,alEnviar=modelo::solicitarReserva)
+                        estadoRemoto=estado,alConsultarFecha={ fecha -> modelo.consultarDisponibilidad(fecha);modelo.consultarFeriados(fecha) },
+                        alReintentarFeriados={modelo.consultarFeriados(estado.fechaDisponibilidad,true)},alVolver=modelo::volver,alEnviar=modelo::solicitarReserva)
                     else AccionNoDisponible(modelo::volver)
                 }
                 composable(RutasAplicacion.EditarReserva.ruta) {
                     val reserva=modelo.obtenerReservaEnEdicion()
                     if(reserva!=null) key(reserva.id) { PantallaFormularioReserva(estadoRemoto=estado,reservaInicial=reserva,
-                        alConsultarFecha=modelo::consultarDisponibilidad,alVolver=modelo::volver,alEnviar=modelo::guardarEdicionReserva) }
+                        alConsultarFecha={ fecha -> modelo.consultarDisponibilidad(fecha);modelo.consultarFeriados(fecha) },
+                        alReintentarFeriados={modelo.consultarFeriados(estado.fechaDisponibilidad,true)},alVolver=modelo::volver,alEnviar=modelo::guardarEdicionReserva) }
                     else Column(Modifier.padding(20.dp)) { Text("La solicitud ya no está disponible para editar.");TextButton(onClick=modelo::volver) { Text("Volver") } }
                 }
                 composable(RutasAplicacion.FormularioMovimiento.ruta) {

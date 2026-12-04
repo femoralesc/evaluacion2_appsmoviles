@@ -176,7 +176,7 @@ Usuarios resuelve y persiste los destinatarios en la primera recepción válida 
 
 La propiedad de una reserva se comprueba por `idSolicitante`. Android consulta pagos en Finanzas al mostrar reservas, sin depender de la lista de movimientos. La sesión y las consultas se guardan cifradas en SQLite privado; las copias vigentes permiten consultar sin conexión y bloquean escrituras. Los datos oficiales permanecen en Supabase. Consulta [Almacenamiento local](../../documentacion/AlmacenamientoLocal.md).
 
-Se mantiene como candidata una API externa de feriados. Su cliente viviría en Reservas y aportaría información al seleccionar una fecha; un feriado no impedirá reservar salvo que se defina expresamente esa regla. Se revisarán proveedor, cobertura de Chile y condiciones en su propia etapa. Supabase Auth y PostgreSQL no reemplazan esa integración funcional prevista para la evaluación.
+Android consulta directamente la API externa de Nager.Date para mostrar feriados de Chile al seleccionar una fecha. El cliente y la reutilización de respuestas viven en `repository/`, su estado en el ViewModel y su presentación en `ui/`. Un feriado es informativo y no bloquea reservas; se distingue el alcance nacional del regional. Esta integración es independiente de Supabase Auth y no requiere modificar Spring Boot. La [guía de feriados](../../documentacion/ApiFeriados.md) describe el contrato y las pruebas.
 
 ## Pruebas previstas
 
@@ -199,6 +199,6 @@ Las reglas puras tendrán pruebas unitarias. Las rutas tendrán pruebas HTTP y l
 4. Implementar Reservas y comprobar disponibilidad, estados y concurrencia.
 5. Crear Finanzas, conectar la validación de reservas e implementar pagos y resúmenes.
 6. Entrega fiable y bandeja de avisos implementadas; Android consume las APIs y dispone de almacenamiento local con modo de consulta.
-7. Revisar e integrar la API externa; completar pruebas, documentación operativa y APK firmado en sus etapas.
+7. API externa de feriados integrada en Android; completar pruebas de entrega, documentación operativa y APK firmado en sus etapas.
 
 La reorganización de Android en `frontend/` sigue pendiente y se hará como una tarea separada. No se moverán sus archivos ni se crearán recursos remotos como parte de este documento.

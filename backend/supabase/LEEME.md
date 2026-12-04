@@ -69,6 +69,6 @@ La revisión inicial señaló índices aún sin uso, esperables en una base vac�
 
 ## Siguiente etapa
 
-Implementar la API externa. Android consume las APIs y dispone de almacenamiento local de consulta, sin cambiar las tablas de Supabase. Los tres servicios ya se conectan a PostgreSQL y se comprobó su comunicación con las cuentas reales, incluida la entrega de eventos y la bandeja de avisos. Esta etapa no requirió tablas ni permisos nuevos. Los guiones de `operacion/` reprograman únicamente un evento pendiente identificado por UUID; su uso y las pruebas están en [Configurar avisos](../documentacion/ConfigurarAvisos.md).
+Preparar la entrega y el APK firmado. Android consume las APIs, dispone de almacenamiento local de consulta e integra la API de feriados sin cambiar las tablas de Supabase. Los tres servicios ya se conectan a PostgreSQL y se comprobó su comunicación con las cuentas reales, incluida la entrega de eventos y la bandeja de avisos. Esta etapa no requirió tablas ni permisos nuevos. Los guiones de `operacion/` reprograman únicamente un evento pendiente identificado por UUID; su uso y las pruebas están en [Configurar avisos](../documentacion/ConfigurarAvisos.md).
 
 Fuentes: [integración con GitHub y directorio de trabajo](https://supabase.com/docs/guides/deployment/branching/github-integration), [roles PostgreSQL](https://supabase.com/docs/guides/database/postgres/roles) y [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).

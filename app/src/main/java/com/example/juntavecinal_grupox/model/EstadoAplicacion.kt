@@ -30,7 +30,8 @@ data class EstadoAplicacion(
     val fechaCopiaLocal: Long? = null,
     val avisoAlmacenamiento: String? = null,
     val reservasConsultadas: Boolean = false,
-    val avisosConsultados: Boolean = false
+    val avisosConsultados: Boolean = false,
+    val estadoFeriados: EstadoFeriados = EstadoFeriados()
 ) {
     val perfilActivo: RolUsuario get() = usuarioActual?.rol ?: RolUsuario.VECINO
     val totalIngresos: BigInteger get() = resumen?.totalIngresos ?: BigInteger.ZERO
