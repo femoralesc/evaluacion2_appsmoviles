@@ -8,7 +8,7 @@ class ConfiguracionBackend(
     private val usuarios: String = BuildConfig.URL_USUARIOS,
     private val reservas: String = BuildConfig.URL_RESERVAS,
     private val finanzas: String = BuildConfig.URL_FINANZAS,
-    private val permitirHttpLocal: Boolean = BuildConfig.DEBUG
+    private val permitirHttpLocal: Boolean = BuildConfig.PERMITIR_HTTP_LOCAL
 ) {
     fun direccion(servicio: ServicioBackend): String {
         val texto = when(servicio) { ServicioBackend.USUARIOS -> usuarios; ServicioBackend.RESERVAS -> reservas; ServicioBackend.FINANZAS -> finanzas }

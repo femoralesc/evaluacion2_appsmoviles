@@ -1,0 +1,15 @@
+{
+  "archivo": "junta-vecinal-telefono.apk",
+  "variante": "evaluacion",
+  "destino": "TelefonoUsb",
+  "identificadorAplicacion": "com.example.juntavecinal_grupox.evaluacion",
+  "version": "1.0-evaluacion",
+  "codigoVersion": 1,
+  "androidMinimo": 24,
+  "depurable": false,
+  "sha256": "372f0f3275e4cd76473cdc3f579c5274635327368d9a3324a08cb6b1460c2c78",
+  "certificadoSha256": "aeb89896245407743d81b02f28c533acb38aeded5f4548770e06db99def23ceb",
+  "usuarios": "http://127.0.0.1:8081",
+  "reservas": "http://127.0.0.1:8080",
+  "finanzas": "http://127.0.0.1:8082"
+}

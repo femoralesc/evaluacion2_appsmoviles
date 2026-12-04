@@ -72,7 +72,7 @@ Comprueban el aviso nacional con envío habilitado, el alcance regional, el rein
 
 El 4 de diciembre de 2026 pasaron las 68 pruebas unitarias automáticas; las dos comprobaciones remotas quedaron omitidas en esa ejecución por ser optativas. Se ejecutó además, por separado y correctamente, la consulta real de feriados para Chile en 2026 y 2027. En Android 17 pasaron las cuatro pruebas nuevas de interfaz y el recorrido completo de reserva y lectura de avisos. Este último espera a que termine la carga inicial antes de abrir el formulario.
 
-`lintDebug` y `assembleDebug` finalizaron correctamente. Lint informó 42 advertencias y ningún error. El APK de desarrollo final conserva los puertos habituales 8081, 8080 y 8082 del emulador; los puertos 18181, 18180 y 18182 se utilizaron exclusivamente para los servidores simulados de la prueba. No se generó todavía el APK firmado de entrega.
+`lintDebug` y `assembleDebug` finalizaron correctamente. Lint informó 42 advertencias y ningún error. El APK de desarrollo final conserva los puertos habituales 8081, 8080 y 8082 del emulador; los puertos 18181, 18180 y 18182 se utilizaron exclusivamente para los servidores simulados de la prueba. El APK firmado y su comprobación posterior de feriados se documentan en [Instalar el APK](InstalarApk.md).
 
 ## Referencias
 

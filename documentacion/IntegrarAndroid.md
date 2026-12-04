@@ -27,7 +27,7 @@ En Android Studio abre la raíz del repositorio, sincroniza Gradle y ejecuta la 
 .\gradlew.bat :app:assembleDebug
 ```
 
-La configuración de desarrollo usa `10.0.2.2`, que comunica el emulador Android con el computador anfitrión. Por defecto no hay que editar direcciones para ese emulador. El APK de desarrollo se genera en `app/build/outputs/apk/debug/app-debug.apk`; todavía no es el APK firmado de entrega.
+La configuración de desarrollo usa `10.0.2.2`, que comunica el emulador Android con el computador anfitrión. Por defecto no hay que editar direcciones para ese emulador. El APK de desarrollo se genera en `app/build/outputs/apk/debug/app-debug.apk`. El APK firmado de evaluación para un teléfono por USB se entrega por separado en `entregables/apk/junta-vecinal-telefono.apk`; consulta [Instalar el APK](InstalarApk.md).
 
 Para un teléfono conectado a la misma red utiliza la IP local del computador que ejecuta los servicios, por ejemplo:
 
@@ -48,7 +48,7 @@ También puedes fijar las tres direcciones por separado al compilar:
 
 Estas direcciones se incorporan a `BuildConfig`; no son secretos. Android no contiene contraseñas PostgreSQL, claves internas de servicio ni claves administrativas de Supabase. No copies los archivos privados del backend a `app/`.
 
-HTTP local se permite en la variante de desarrollo. El cliente valida que ese HTTP use localhost o una dirección IPv4 privada; rechaza credenciales, parámetros y rutas en la URL base. La variante `release` requiere configurar las tres direcciones HTTPS y no utiliza por defecto las direcciones HTTP de desarrollo. La publicación y la firma del APK se prepararán en su etapa.
+HTTP local se permite en las variantes de desarrollo y evaluación. El cliente valida que ese HTTP use localhost o una dirección IPv4 privada; rechaza credenciales, parámetros y rutas en la URL base. La variante `release` requiere configurar las tres direcciones HTTPS y no utiliza por defecto las direcciones HTTP de desarrollo. La variante `evaluacion` está firmada con una clave propia, no es depurable y utiliza localhost con `adb reverse` para el teléfono por USB. La publicación en una tienda se prepara por separado.
 
 La app apunta a Android 17/API 37. Cuando el servidor está en la red local y el dispositivo usa esa versión o una superior, solicita el permiso de red local antes del acceso. Si se rechaza, explica por qué no puede conectarse. En versiones anteriores no solicita ese permiso. Los textos de entrada y las contraseñas no se guardan en los archivos de configuración de Android.
 

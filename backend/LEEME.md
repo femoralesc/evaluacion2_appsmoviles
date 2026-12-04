@@ -8,7 +8,7 @@ El backend comparte repositorio con Android y se organiza por microservicios Spr
 | [Reservas](servicio-reservas/LEEME.md) | 8080 | Solicitudes, disponibilidad, edición, cancelación y decisiones de Directiva implementadas; comunicación real con Usuarios comprobada |
 | [Finanzas](servicio-finanzas/LEEME.md) | 8082 | Movimientos, pagos de reservas aprobadas y resúmenes implementados; persistencia y comunicación con Usuarios y Reservas comprobadas |
 
-La entrega de eventos desde Reservas y Finanzas y la bandeja de avisos en Usuarios están implementadas y comprobadas. Android consume estas APIs y dispone de sesión y caché local cifradas para consulta sin conexión. La [API externa de feriados](../documentacion/ApiFeriados.md) se consume directamente desde Android; el APK firmado sigue pendiente. Android continúa en su ubicación actual; su traslado a `frontend/` se hará por separado.
+La entrega de eventos desde Reservas y Finanzas y la bandeja de avisos en Usuarios están implementadas y comprobadas. Android consume estas APIs y dispone de sesión y caché local cifradas para consulta sin conexión. La [API externa de feriados](../documentacion/ApiFeriados.md) se consume directamente desde Android. El [APK firmado de evaluación](../documentacion/InstalarApk.md) se entrega en `entregables/apk/`, para un teléfono conectado por USB al computador con los servicios. Android continúa en su ubicación actual; su traslado a `frontend/` se hará por separado.
 
 ## Ejecución
 
@@ -52,10 +52,10 @@ Los perfiles Vecino, Directiva y Tesorería están vinculados a cuentas confirma
 ## Próximas etapas
 
 1. Completar las pruebas de evaluación y la documentación operativa.
-2. Generar y comprobar el APK firmado para emulador y teléfono.
+2. Probar el APK firmado en el teléfono físico del compañero y registrar la demostración de los servicios reales.
 
 La compilación de cada servicio se verifica con `.\mvnw.cmd verify` desde su carpeta. Las pruebas remotas requieren activar explícitamente las variables indicadas en su documentación; no se necesitan contraseñas para ejecutar las pruebas automáticas por defecto.
 
 La etapa de Finanzas completó 42 pruebas automáticas, 10 de persistencia real y 3 entre servicios. La etapa de avisos añade 48 pruebas automáticas y 18 con PostgreSQL real, además de un escenario controlado con los tres servicios, recuperación tras indisponibilidad y las cuentas reales. Los totales automáticos actuales son 63 en Usuarios, 44 en Reservas y 55 en Finanzas. Los tres JAR se generaron correctamente y se retiraron los datos temporales de la prueba completa; el alcance se detalla en la guía de avisos.
 
-Android: consulta [Integrar Android](../documentacion/IntegrarAndroid.md) para las direcciones, el emulador, las cuentas reales y las pruebas. La [guía de almacenamiento local](../documentacion/AlmacenamientoLocal.md) detalla la copia privada, su vigencia y el modo de consulta. Los originales permanecen en Supabase; el APK firmado se completará después.
+Android: consulta [Integrar Android](../documentacion/IntegrarAndroid.md) para las direcciones, el emulador, las cuentas reales y las pruebas. La [guía de almacenamiento local](../documentacion/AlmacenamientoLocal.md) detalla la copia privada, su vigencia y el modo de consulta. Los originales permanecen en Supabase. La [guía del APK firmado](../documentacion/InstalarApk.md) explica la instalación y conexión de un teléfono físico.
