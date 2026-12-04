@@ -2,7 +2,7 @@
 
 Fecha: 3 de diciembre de 2026.
 
-Este documento define el diseño inicial para implementar el backend por etapas. Existe la base ejecutable de `servicio-reservas`, las migraciones de los tres esquemas están aplicadas en Supabase y el servicio de Usuarios implementa sesiones, perfiles y consulta interna de autorización. La conexión real a PostgreSQL y los flujos de inicio, perfil, renovación y cierre de las tres cuentas de evaluación están comprobados. Queda pendiente desactivar el registro público de Auth; Finanzas, los avisos y las operaciones de Reservas también están pendientes. El estado se detalla en [Base de datos](../supabase/LEEME.md) y [Servicio de Usuarios](../servicio-usuarios/LEEME.md).
+Este documento define el backend por etapas. Usuarios implementa sesiones, perfiles y consulta interna de autorización. Reservas implementa solicitudes, disponibilidad, edición, cancelación y decisiones de Directiva. Ambos servicios usan identidades PostgreSQL separadas y su comunicación HTTP real se comprobó con las tres cuentas de evaluación. El registro público de Auth se verificó desactivado. Finanzas, la entrega de avisos y la conexión de Android siguen pendientes. El detalle está en [Base de datos](../supabase/LEEME.md), [Usuarios](../servicio-usuarios/LEEME.md) y [Reservas](../servicio-reservas/LEEME.md).
 
 ## Separación de responsabilidades
 
@@ -106,7 +106,7 @@ Los permisos se comprobarán en cada servicio, aunque Android también oculte la
 
 ## Contratos HTTP iniciales
 
-Son contratos de diseño para implementar por etapas, no rutas disponibles todavía. Todas las rutas públicas exigen sesión salvo crear y renovar una sesión. La salud de cada servicio seguirá en `/actuator/health` y no expondrá detalles privados.
+La tabla incluye contratos implementados y previstos; los LEEME de Usuarios y Reservas identifican las rutas disponibles. Finanzas y los avisos permanecen pendientes. Todas las rutas públicas exigen sesión salvo crear y renovar una sesión. La salud está en `/actuator/health` sin detalles privados.
 
 | Servicio | Método y ruta | Uso |
 | --- | --- | --- |

@@ -2,11 +2,11 @@
 
 La cuenta de GitHub utilizada para entrar al panel de Supabase administra el proyecto. Las cuentas Vecino, Directiva y Tesorería de la aplicación se crean aparte en Supabase Auth.
 
-El servicio y sus pruebas están preparados. La verificación inicial encontró el acceso por correo habilitado, una clave de firma ES256, cero cuentas de Auth y cero perfiles. El registro público estaba habilitado; su desactivación sigue pendiente de realizar en el panel.
+El servicio y sus pruebas están preparados. La verificación inicial encontró el acceso por correo habilitado, una clave de firma ES256, cero cuentas de Auth y cero perfiles. El registro público remoto ya se verificó desactivado; las instrucciones de configuración se conservan para reproducir el entorno.
 
 Los pasos 1 y 2 fueron completados por el usuario y la prueba de PostgreSQL real pasó. Las instrucciones se conservan para reproducir la configuración en otro entorno; no hace falta volver a cambiar la contraseña del entorno actual.
 
-Las tres cuentas de evaluación están creadas y confirmadas. Sus perfiles están vinculados a los UUID reales de Auth, activos y con los roles correspondientes. Los tres casos de sesiones reales pasaron usando el archivo privado de evaluación: inicio, consulta de perfil y rol, renovación, cierre y rechazo de renovación tras el cierre. Sigue pendiente desactivar el registro público remoto; la última consulta de configuración devolvió `disable_signup=false`.
+Las tres cuentas de evaluación están creadas y confirmadas. Sus perfiles están vinculados a los UUID reales de Auth, activos y con los roles correspondientes. Los tres casos de sesiones reales pasaron usando el archivo privado de evaluación: inicio, consulta de perfil y rol, renovación, cierre y rechazo de renovación tras el cierre. Se verificó `disable_signup=true`; el acceso por correo sigue habilitado.
 
 ## 1. Habilitar la conexión exclusiva de Usuarios
 
@@ -86,6 +86,6 @@ Resultado de las comprobaciones:
 1. Completado: la prueba de conexión real confirmó `conexion_usuarios`, sin acceso a Reservas o Finanzas, consulta JPA y respuestas HTTP esperadas.
 2. Completado: los tres perfiles están registrados con los UUID reales de Auth, activos y con sus roles.
 3. Completado: los tres roles pasaron las pruebas reales de inicio, perfil, renovación y cierre, sin imprimir ni guardar tokens en Git.
-4. Pendiente: desactivar el registro público remoto en el panel y volver a comprobar `disable_signup=true`. La correspondencia de roles y perfiles ya fue verificada.
+4. Completado: se verificó `disable_signup=true` y la correspondencia de roles y perfiles.
 
 La integración del frontend Android se hará después de validar estos flujos.

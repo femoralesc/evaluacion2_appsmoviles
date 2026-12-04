@@ -1,8 +1,10 @@
 # Base de datos de Junta Vecinal
 
-La migración inicial está aplicada al proyecto `junta-vecinal`, referencia `bimieguphmedidadaskc`. La carpeta `migrations/` es la fuente versionada del esquema de los tres servicios. El servicio de Usuarios ya conecta a PostgreSQL y las tres cuentas de evaluación están provisionadas, con sus sesiones reales verificadas. Sigue pendiente desactivar el registro público de Auth.
+La migración inicial está aplicada al proyecto `junta-vecinal`, referencia `bimieguphmedidadaskc`. La carpeta `migrations/` es la fuente versionada del esquema de los tres servicios. El servicio de Usuarios ya conecta a PostgreSQL y las tres cuentas de evaluación están provisionadas, con sus sesiones reales verificadas. El registro público de Auth se verificó desactivado.
 
 La segunda migración, `20261204000412_preparar_conexion_usuarios.sql`, prepara la identidad `conexion_usuarios` sin contraseña y sin permiso de inicio de sesión, limitada al esquema `usuarios`. La activación privada y la comprobación real están descritas en [Configurar Usuarios](../documentacion/ConfigurarServicioUsuarios.md).
+
+La tercera migración, `20261204010416_preparar_conexion_reservas.sql`, prepara del mismo modo `conexion_reservas`, limitada al esquema `reservas`. El usuario activó ambas conexiones y sus pruebas reales verificaron el aislamiento entre esquemas. Las claves y contraseñas están en archivos privados excluidos de Git.
 
 ## Estructura creada
 
@@ -35,7 +37,7 @@ Las políticas permiten al servicio acceder a sus datos; no son políticas por v
 
 El propietario administrativo de la base conserva acceso para migraciones. Los futuros usuarios de conexión heredarán únicamente el rol del servicio correspondiente. No se usará la cuenta administrativa para ejecutar la aplicación.
 
-`config.jsonc` es configuración de desarrollo local, no una copia del proyecto remoto. Usa PostgreSQL 17, no expone los esquemas de negocio por la Data API y desactiva el registro público local. Esto no afirma que la configuración de Auth remoto ya esté aplicada; se revisará en la siguiente etapa.
+`config.jsonc` es configuración de desarrollo local, no una copia del proyecto remoto. Usa PostgreSQL 17, no expone los esquemas de negocio por la Data API y desactiva el registro público local. El ajuste remoto de registro público también se verificó desactivado mediante la API de configuración de Auth.
 
 ## Migraciones y GitHub
 
@@ -59,12 +61,12 @@ Ese comando solo genera el archivo local; no despliega cambios. Antes de usar ot
 
 Las pruebas usan UUID aleatorios y terminan con `ROLLBACK`. Después se contó cada tabla y las siete quedaron con cero filas. Se verificó una migración registrada y RLS en todas las tablas.
 
-El conector no permite asumir los roles recién creados mediante `SET ROLE`. Por eso las comprobaciones de permisos inspeccionan los privilegios efectivos en el catálogo. Todavía quedan pendientes pruebas mediante conexiones reales de cada servicio y pruebas con transacciones concurrentes cuando se configuren las credenciales. No se amplió ningún permiso para superar esta limitación.
+El conector no permite asumir los roles recién creados mediante `SET ROLE`; la comprobación inicial usó los privilegios del catálogo. Después se probaron las conexiones reales de Usuarios y Reservas con identidades propias, sin ampliar sus permisos. Reservas comprobó también versiones y reversión transaccional con datos temporales, y ambas tablas de su esquema quedaron nuevamente con cero filas. La conexión de Finanzas y las pruebas de aprobaciones en transacciones paralelas siguen pendientes.
 
-Los revisores de Supabase completaron sus comprobaciones sin advertencias de seguridad o salud. Solo informaron índices aún sin uso, esperables en esta base vacía; se revisarán con la carga real antes de eliminarlos. [Detalle del aviso de índices sin uso](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index).
+La revisión inicial señaló índices aún sin uso, esperables en una base vacía; se revisarán con carga real antes de eliminarlos. [Detalle del aviso de índices sin uso](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index). La revisión posterior señaló la protección contra contraseñas filtradas de Auth como desactivada; se debe revisar su disponibilidad y configuración en el proyecto. [Detalle de la protección de contraseñas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 
 ## Siguiente etapa
 
-Configurar Supabase Auth y provisionar los perfiles de evaluación; crear las credenciales privadas de conexión y preparar el servicio de Usuarios. El backend existente de Reservas sigue ejecutándose sin acceso a PostgreSQL hasta que se agreguen sus dependencias y configuración.
+Implementar Finanzas y conectar la comprobación de reservas aprobadas para registrar pagos. Usuarios y Reservas ya se conectan a PostgreSQL y la comunicación entre ellos se probó con las cuentas reales. La entrega de eventos pendientes y los avisos se completarán posteriormente.
 
 Fuentes: [integración con GitHub y directorio de trabajo](https://supabase.com/docs/guides/deployment/branching/github-integration), [roles PostgreSQL](https://supabase.com/docs/guides/database/postgres/roles) y [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).

@@ -15,7 +15,7 @@ Aplicación Spring Boot 4.2.0, Java 17 y Maven Wrapper. Su puerto local es `8081
 
 Las rutas de avisos siguen pendientes. Las cuentas se provisionan administrativamente: no existe registro público ni endpoint para asignarse roles.
 
-Las tres cuentas de evaluación están confirmadas y vinculadas a los perfiles `vecino`, `directiva` y `tesoreria`. Los tres casos de sesiones reales pasaron: inicio, perfil y rol, renovación, cierre y rechazo de renovación posterior al cierre. El archivo privado `credenciales-evaluacion.properties` está excluido de Git. Queda pendiente desactivar el registro público remoto desde el panel de Supabase.
+Las tres cuentas de evaluación están confirmadas y vinculadas a los perfiles `vecino`, `directiva` y `tesoreria`. Los tres casos de sesiones reales pasaron: inicio, perfil y rol, renovación, cierre y rechazo de renovación posterior al cierre. El archivo privado `credenciales-evaluacion.properties` está excluido de Git. El registro público remoto se verificó desactivado y el acceso por correo permanece habilitado.
 
 ## Configuración privada
 

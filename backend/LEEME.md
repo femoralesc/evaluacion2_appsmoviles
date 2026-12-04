@@ -1,65 +1,52 @@
 # Backend de Junta Vecinal
 
-Base descargada de Spring Initializr para comenzar el desarrollo por etapas. El primer servicio es `servicio-reservas`; por ahora arranca y expone su salud, sin operaciones de negocio ni conexion a Supabase. Tener este primer servicio no significa que la arquitectura de microservicios este terminada.
+El backend comparte repositorio con Android y se organiza por microservicios Spring Boot 4.2.0, Java 17 y Maven Wrapper. PostgreSQL y la autenticación se alojan en Supabase.
 
-También está implementado el [servicio de Usuarios](servicio-usuarios/LEEME.md), con sesiones, consulta de perfiles y pruebas. La conexión a PostgreSQL y las sesiones reales de Vecino, Directiva y Tesorería están verificadas. Queda pendiente desactivar el registro público remoto; los pasos están en [Configurar Usuarios](documentacion/ConfigurarServicioUsuarios.md).
+| Servicio | Puerto local | Estado |
+| --- | --- | --- |
+| [Usuarios](servicio-usuarios/LEEME.md) | 8081 | Sesiones, perfiles y consulta interna de autorización implementados y comprobados con Auth y PostgreSQL reales |
+| [Reservas](servicio-reservas/LEEME.md) | 8080 | Solicitudes, disponibilidad, edición, cancelación y decisiones de Directiva implementadas; comunicación real con Usuarios comprobada |
+| Finanzas | 8082 previsto | Pendiente: movimientos, pagos y resúmenes |
 
-## Herramientas
+La entrega de avisos, el almacenamiento local de Android, su conexión con estas APIs, la API externa y el APK firmado siguen pendientes. Android continúa en su ubicación actual; su traslado a `frontend/` se hará por separado.
 
-- Spring Boot 4.2.0 estable.
-- Java 17 como version de compilacion. Hay un JDK 17 instalado en este equipo.
-- Maven Wrapper incluido: no requiere instalar Maven globalmente. La primera ejecucion descarga Maven y las dependencias.
-- Spring Web MVC para las futuras rutas REST, Validation para validar formularios en el servidor y Actuator para comprobar la salud.
-- Dependencias de pruebas generadas por Spring Initializr.
+## Ejecución
 
-El frontend Android sigue en su ubicacion actual. La reorganizacion en `frontend/` queda pendiente.
+Se requiere Java 17 y acceso a internet. Maven Wrapper descarga sus dependencias sin necesitar Maven global. Cada servicio carga su propio `configuracion-local.properties`, excluido de Git. Las plantillas con `.ejemplo` se versionan y no contienen contraseñas ni claves internas reales.
 
-## Ejecutar y verificar en Windows
-
-Desde la raiz del repositorio, en PowerShell:
+Desde la raíz del repositorio, inicia Usuarios en una terminal:
 
 ```powershell
-# Selecciona tu JDK 17. Esta ruta corresponde al equipo de desarrollo actual.
-$env:JAVA_HOME = 'C:\Users\Kain913\.jdks\ms-17.0.15'
-Set-Location backend/servicio-reservas
-.\mvnw.cmd clean verify
+Set-Location backend/servicio-usuarios
 .\mvnw.cmd spring-boot:run
 ```
 
-Con el servicio iniciado, consultar `http://localhost:8080/actuator/health` debe devolver HTTP 200 y `{"status":"UP"}`. Se puede cambiar el puerto mediante la variable de entorno `PUERTO_SERVICIO`.
-
-`clean verify` ejecuta una prueba de integracion que inicia el servidor en un puerto disponible y consulta el estado de salud por HTTP. Las pruebas unitarias de las reglas de negocio se incorporaran junto con esas reglas.
-
-Maven esta configurado para descubrir clases `Pruebas*.java` y fallar si no encuentra pruebas. El script oficial `mvnw.cmd` incluye un ajuste para aceptar una carpeta de cache Maven sin enlaces simbolicos en Windows PowerShell.
-
-Para ejecutar el paquete generado:
+En otra terminal inicia Reservas:
 
 ```powershell
-& "$env:JAVA_HOME/bin/java.exe" -jar target/servicio-reservas-0.0.1-SNAPSHOT.jar
+Set-Location backend/servicio-reservas
+.\mvnw.cmd spring-boot:run
 ```
 
-## Organizacion prevista
+La salud se consulta en `http://localhost:8081/actuator/health` y `http://localhost:8080/actuator/health`. El inicio de sesión se realiza en Usuarios y su token se utiliza para las operaciones de Reservas.
 
-El diseño inicial de los tres microservicios, sus datos, permisos y contratos está en [Arquitectura del backend](documentacion/ArquitecturaBackend.md). Describe el comportamiento previsto; solo la base de Reservas está implementada actualmente.
+## Datos, seguridad y documentación
 
-La primera migración de PostgreSQL ya está aplicada en Supabase. Su estructura, permisos y verificación están en [Base de datos](supabase/LEEME.md). La integración de GitHub debe usar `backend` como directorio de trabajo para encontrar `supabase/`.
+- [Arquitectura](documentacion/ArquitecturaBackend.md): responsabilidades, datos, permisos y contratos.
+- [Base de datos](supabase/LEEME.md): migraciones, tablas y aislamiento por esquema.
+- [Configuración de Usuarios](documentacion/ConfigurarServicioUsuarios.md): credenciales privadas y cuentas de evaluación.
+- Los LEEME de cada servicio detallan sus rutas, pruebas y configuración.
 
-Las clases propias tendran nombres en espanol. Al implementar las operaciones se separaran los controladores en `controlador/`, las reglas en `servicio/`, los modelos y DTO en `model/` y el acceso a datos en `repository/`. Las carpetas se crearan al agregar su contenido.
+Cada servicio usa una identidad PostgreSQL limitada a su esquema. Hibernate valida las tablas; las migraciones se administran únicamente desde `backend/supabase/`. La integración de GitHub debe usar `backend` como directorio de trabajo y la rama de producción correspondiente al repositorio.
 
-## Proximas etapas
+Los perfiles Vecino, Directiva y Tesorería están vinculados a cuentas confirmadas de Supabase Auth. El registro público remoto se verificó desactivado; el acceso por correo está habilitado. La revisión de Supabase señala la protección contra contraseñas filtradas como configuración pendiente; se detalla en el LEEME de Reservas.
 
-1. Diseño inicial documentado: Usuarios administra perfiles, sesiones y avisos; Reservas administra solicitudes y disponibilidad; Finanzas administra movimientos y pagos. Consultar el documento de arquitectura antes de implementar.
-2. Crear el proyecto de Supabase y elegir la region. Obtener desde Connect la configuracion PostgreSQL; para una red IPv4 se puede usar Session pooler. Configurar las credenciales mediante variables de entorno locales, sin subirlas al repositorio.
-3. Disenar las tablas, relaciones y migraciones. Agregar Spring Data JPA, el controlador PostgreSQL y migraciones versionadas al implementar la persistencia. Separar los datos de cada servicio y definir los permisos de acceso.
-4. Implementar y probar las operaciones de reservas, autorizacion por rol y validaciones; luego conectar Android.
-5. Evaluar una API de feriados para informar al vecino al elegir una fecha. Comprobar cobertura de Chile, condiciones de uso y comportamiento ante errores antes de integrarla.
+## Próximas etapas
 
-Reservas sigue siendo una base sin operaciones de negocio. Usuarios tiene autenticación y lectura de perfiles implementadas y comprobadas con PostgreSQL y las cuentas reales de evaluación. Android no está conectado al backend.
+1. Implementar Finanzas y su validación de reservas aprobadas para registrar pagos.
+2. Completar la entrega fiable de eventos y la bandeja de avisos en Usuarios.
+3. Integrar Android con las APIs y su almacenamiento local.
+4. Incorporar una API externa útil para la aplicación.
+5. Completar las pruebas de evaluación, documentación operativa y generación del APK firmado.
 
-## Fuentes
-
-- [Spring Initializr](https://start.spring.io/)
-- [Requisitos de Spring Boot](https://docs.spring.io/spring-boot/system-requirements.html)
-- [Supabase con Spring Boot](https://supabase.com/docs/guides/getting-started/quickstarts/spring-boot)
-- [Conexiones PostgreSQL de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres)
-- [API candidata de feriados: Nager.Holidays](https://nagerholidays.com/api)
+La compilación de cada servicio se verifica con `.\mvnw.cmd verify` desde su carpeta. Las pruebas remotas requieren activar explícitamente las variables indicadas en su documentación; no se necesitan contraseñas para ejecutar las pruebas automáticas por defecto.
