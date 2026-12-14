@@ -20,7 +20,8 @@ class PrincipalViewModel(
     private val acceso: RepositorioAcceso = RepositorioAcceso(),
     private val repositorio: RepositorioJuntaVecinal = RepositorioJuntaVecinal(acceso),
     private val avisos: RepositorioAvisos = RepositorioAvisos(acceso),
-    private val feriados: RepositorioFeriados = RepositorioFeriados()
+    private val feriados: RepositorioFeriados = RepositorioFeriados(),
+    private val registros: RepositorioRegistros = RepositorioRegistros(acceso)
 ) : ViewModel() {
     private val _estadoAplicacion = MutableStateFlow(EstadoAplicacion())
     val estadoAplicacion = _estadoAplicacion.asStateFlow()
@@ -70,6 +71,23 @@ class PrincipalViewModel(
         catch(error: Exception) { _estadoAplicacion.update { it.copy(cargando=false,errorAcceso=mensaje(error)) }; false }
     }
     fun limpiarErrorAcceso() { _estadoAplicacion.update { it.copy(errorAcceso=null) } }
+    fun limpiarRegistro() { _estadoAplicacion.update { it.copy(errorRegistro=null,resultadoRegistro=null) } }
+    suspend fun registrarVecino(nombre: String, usuario: String, correo: String, contrasena: String): Boolean {
+        if(_estadoAplicacion.value.usuarioActual != null || _estadoAplicacion.value.cargando) return false
+        if(nombre.trim().length !in 1..120 || !usuario.trim().matches(Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{2,49}")) ||
+            correo.trim().length > 254 || !correo.trim().matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) || contrasena.length !in 12..128) {
+            _estadoAplicacion.update { it.copy(errorRegistro="Revisa los datos. Usa un usuario de 3 a 50 caracteres, un correo válido y una contraseña de 12 a 128 caracteres.") }
+            return false
+        }
+        _estadoAplicacion.update { it.copy(cargando=true,errorRegistro=null) }
+        return try {
+            val resultado = registros.registrar(nombre, usuario, correo, contrasena)
+            _estadoAplicacion.update { it.copy(resultadoRegistro=resultado) }
+            true
+        } catch(error: CancellationException) { throw error }
+        catch(error: Exception) { _estadoAplicacion.update { it.copy(errorRegistro=mensaje(error)) }; false }
+        finally { _estadoAplicacion.update { it.copy(cargando=false) } }
+    }
     fun limpiarMensajes() { _estadoAplicacion.update { it.copy(errorGeneral=null,mensajeExito=null) } }
     fun cerrarSesion() {
         generacion++
@@ -107,6 +125,8 @@ class PrincipalViewModel(
                 recuperar(inicio) { cargarReservas(false,inicio) }
                 recuperar(inicio) { cargarFinanzas(false,inicio) }
                 recuperar(inicio) { cargarAvisos(false,inicio) }
+                if(_estadoAplicacion.value.registrosConsultados && _estadoAplicacion.value.perfilActivo == RolUsuario.DIRECTIVA)
+                    recuperar(inicio) { cargarRegistros(false,inicio) }
             } finally {
                 if(inicio==generacion) _estadoAplicacion.update { it.copy(cargando=false) }
                 candadoCarga.unlock()
@@ -180,6 +200,21 @@ class PrincipalViewModel(
     fun cargarMasMovimientos() = ampliar { cargarFinanzas(true,it) }
     fun cargarMasAvisos() = ampliar { cargarAvisos(true,it) }
     fun actualizarAvisos() = ampliar { cargarAvisos(false,it) }
+    private suspend fun cargarRegistros(ampliar: Boolean, inicio: Long) {
+        if(_estadoAplicacion.value.perfilActivo != RolUsuario.DIRECTIVA) return
+        val pagina = registros.pendientes(if(ampliar) _estadoAplicacion.value.paginaRegistros + 1 else 0)
+        if(inicio == generacion) _estadoAplicacion.update { it.copy(
+            registrosVecinos=if(ampliar) (it.registrosVecinos + pagina.elementos).distinctBy { r -> r.idUsuario } else pagina.elementos,
+            paginaRegistros=pagina.pagina, hayMasRegistros=pagina.hayMas, registrosConsultados=true) }
+    }
+    fun actualizarRegistros() = ampliar { cargarRegistros(false,it) }
+    fun cargarMasRegistros() = ampliar { cargarRegistros(true,it) }
+    suspend fun decidirRegistro(idUsuario: String, estado: EstadoRegistro, motivo: String): Boolean {
+        val registro = _estadoAplicacion.value.registrosVecinos.find { it.idUsuario == idUsuario } ?: return false
+        return escribir(_estadoAplicacion.value.perfilActivo == RolUsuario.DIRECTIVA, "Solicitud revisada") {
+            registros.decidir(registro, estado, motivo)
+        }
+    }
     fun cambiarMesFinanciero(desplazamiento: Int) {
         val estado = _estadoAplicacion.value
         if(estado.usuarioActual==null || estado.cargando || estado.guardando) return
@@ -299,6 +334,7 @@ class PrincipalViewModel(
             RutasAplicacion.FormularioReserva -> usuario.rol==RolUsuario.VECINO
             RutasAplicacion.EditarReserva -> obtenerReservaEnEdicion()!=null
             RutasAplicacion.FormularioMovimiento -> usuario.rol.puedeRegistrarMovimientos
+            RutasAplicacion.RegistrosVecinos -> usuario.rol == RolUsuario.DIRECTIVA
             else -> true
         }
     }

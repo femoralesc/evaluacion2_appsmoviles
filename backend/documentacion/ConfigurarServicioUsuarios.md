@@ -1,5 +1,7 @@
 # Configurar Supabase Auth y el servicio de Usuarios
 
+> Para la ampliación final consulta [Registro de vecinos](../../documentacion/RegistroVecinos.md): se acordó permitir altas sin confirmación por correo para evaluación y exigir aprobación de Directiva. Las instrucciones de desactivar el registro que siguen corresponden a la entrega anterior.
+
 La cuenta de GitHub utilizada para entrar al panel de Supabase administra el proyecto. Las cuentas Vecino, Directiva y Tesorería de la aplicación se crean aparte en Supabase Auth.
 
 El servicio y sus pruebas están preparados. La verificación inicial encontró el acceso por correo habilitado, una clave de firma ES256, cero cuentas de Auth y cero perfiles. El registro público remoto ya se verificó desactivado; las instrucciones de configuración se conservan para reproducir el entorno.

@@ -20,6 +20,7 @@ import static org.mockito.Mockito.*;
 
 @SpringBootTest
 @Transactional
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @EnabledIfEnvironmentVariable(named="AVISOS_PROBAR_CONEXION_REAL",matches="true")
 class PruebasPersistenciaAvisos {
     @Autowired private ServicioAvisos servicio;
@@ -34,7 +35,7 @@ class PruebasPersistenciaAvisos {
     }
     private UUID crearPerfil(String rol,boolean activo) {
         UUID id=UUID.randomUUID();String nombre="prueba_"+id.toString().replace("-","");
-        consultas.sql("insert into usuarios.perfiles(id_usuario,nombre_usuario,nombre,correo_autenticacion,rol,activo) values(:id,:usuario,'Prueba temporal',:correo,:rol,:activo)")
+        consultas.sql("insert into usuarios.perfiles(id_usuario,nombre_usuario,nombre,correo_autenticacion,rol,activo,estado_registro) values(:id,:usuario,'Prueba temporal',:correo,:rol,:activo,'APROBADA')")
             .param("id",id).param("usuario",nombre).param("correo",nombre+"@example.invalid").param("rol",rol).param("activo",activo).update();
         return id;
     }

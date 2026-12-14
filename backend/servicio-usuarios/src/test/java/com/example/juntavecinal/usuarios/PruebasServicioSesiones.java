@@ -82,4 +82,14 @@ class PruebasServicioSesiones {
         assertFalse(new SolicitudRenovacion("token-privado").toString().contains("token-privado"));
         assertFalse(tokens.toString().contains(tokens.tokenAcceso()));
     }
+    @Test void cuentaPendienteSoloMuestraEstadoTrasComprobarLaContrasena() {
+        var pendiente = Perfil.vecinoPendiente(id, new SolicitudRegistro("Persona", "vecino", "vecino@example.invalid", "clave-larga-prueba"));
+        when(perfiles.buscarPorNombreUsuario("vecino")).thenReturn(Optional.of(pendiente));
+        when(perfiles.buscarPorIdUsuario(id)).thenReturn(Optional.of(pendiente));
+        var error = assertThrows(FalloServicio.class, () -> servicio.iniciarSesion(new SolicitudAcceso("vecino", "clave-larga-prueba")));
+        assertEquals("CUENTA_PENDIENTE", error.obtenerCodigo());
+        verify(autenticacion).cerrarSesion(tokens.tokenAcceso());
+        when(autenticacion.iniciarSesion(anyString(), anyString())).thenThrow(FalloServicio.accesoInvalido());
+        assertEquals("ACCESO_INVALIDO", assertThrows(FalloServicio.class, () -> servicio.iniciarSesion(new SolicitudAcceso("vecino", "incorrecta"))).obtenerCodigo());
+    }
 }

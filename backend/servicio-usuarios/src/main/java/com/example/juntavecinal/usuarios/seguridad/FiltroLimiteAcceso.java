@@ -16,7 +16,8 @@ public class FiltroLimiteAcceso extends OncePerRequestFilter {
     }
     @Override protected boolean shouldNotFilter(HttpServletRequest solicitud) {
         return !"POST".equals(solicitud.getMethod()) || !(solicitud.getServletPath().equals("/api/v1/sesiones")
-            || solicitud.getServletPath().equals("/api/v1/sesiones/renovaciones"));
+            || solicitud.getServletPath().equals("/api/v1/sesiones/renovaciones")
+            || solicitud.getServletPath().equals("/api/v1/registros"));
     }
     @Override protected void doFilterInternal(HttpServletRequest solicitud, HttpServletResponse respuesta, FilterChain cadena)
         throws ServletException, IOException {

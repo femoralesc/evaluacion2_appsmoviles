@@ -46,6 +46,9 @@ public class ConfiguracionSeguridad {
             .authorizeHttpRequests(rutas -> rutas
                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/sesiones", "/api/v1/sesiones/renovaciones").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/registros").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/registros").authenticated()
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/registros/*/decision").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/usuarios/actual").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/avisos").authenticated()
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/avisos/*/lectura", "/api/v1/avisos/lectura").authenticated()

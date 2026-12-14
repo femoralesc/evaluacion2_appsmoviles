@@ -68,6 +68,11 @@ class RepositorioAcceso(
         persistirSesion()
         nueva.usuario
     }
+    suspend fun solicitarRegistro(datos: JsonObject): JsonObject {
+        check(sesion == null) { "Cierra la sesión antes de registrar otra cuenta." }
+        // Las credenciales solo viajan al backend; no se guardan en sesión ni en caché.
+        return transporte.solicitar(ServicioBackend.USUARIOS, "POST", "/api/v1/registros", datos)
+    }
     suspend fun solicitar(servicio: ServicioBackend,metodo: String,ruta: String,datos: JsonObject?=null,clave: String?=null): JsonObject {
         val idAnterior=identidadSesion()
         val anterior=sesion!!

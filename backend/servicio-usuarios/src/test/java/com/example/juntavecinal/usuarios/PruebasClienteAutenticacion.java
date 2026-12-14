@@ -63,4 +63,29 @@ class PruebasClienteAutenticacion {
         cliente.cerrarSesion("acceso");
         servidor.verify();
     }
+    @Test void signupNoConvierteUnaIdentidadOcultaEnPerfil() {
+        servidor.expect(requestTo("https://auth.example.invalid/auth/v1/signup"))
+            .andExpect(method(HttpMethod.POST)).andExpect(content().json("{\"email\":\"persona@example.invalid\",\"password\":\"clave-larga-prueba\"}"))
+            .andRespond(withSuccess("{\"id\":\"00000000-0000-0000-0000-000000000099\",\"identities\":[]}", MediaType.APPLICATION_JSON));
+        cliente.solicitarAlta("persona@example.invalid", "clave-larga-prueba");
+        servidor.verify();
+    }
+    @Test void identidadDeRegistroExigeElTokenYLeeConfirmacionReal() {
+        servidor.expect(requestTo("https://auth.example.invalid/auth/v1/user"))
+            .andExpect(header("Authorization", "Bearer acceso-prueba"))
+            .andRespond(withSuccess("{\"id\":\"00000000-0000-0000-0000-000000000099\",\"email\":\"persona@example.invalid\",\"email_confirmed_at\":\"2026-12-14T12:00:00Z\",\"user_metadata\":{\"rol\":\"DIRECTIVA\"}}", MediaType.APPLICATION_JSON));
+        var identidad = cliente.obtenerIdentidadRegistro("acceso-prueba");
+        assertTrue(identidad.correoConfirmado());
+        servidor.verify();
+    }
+    @Test void identidadSinConfirmacionNoSeConsideraVerificada() {
+        servidor.expect(anything()).andRespond(withSuccess("{\"id\":\"00000000-0000-0000-0000-000000000099\",\"email\":\"persona@example.invalid\"}", MediaType.APPLICATION_JSON));
+        assertFalse(cliente.obtenerIdentidadRegistro("acceso-prueba").correoConfirmado());
+    }
+    @Test void signupSinConfirmacionEntregaTokensParaValidarLaIdentidadEnElServidor() {
+        servidor.expect(requestTo("https://auth.example.invalid/auth/v1/signup"))
+            .andRespond(withSuccess("{\"access_token\":\"acceso-alta\",\"refresh_token\":\"renovacion-alta\",\"expires_in\":3600}", MediaType.APPLICATION_JSON));
+        assertEquals("acceso-alta", cliente.solicitarAlta("persona@example.invalid", "clave-larga-prueba").tokenAcceso());
+        servidor.verify();
+    }
 }

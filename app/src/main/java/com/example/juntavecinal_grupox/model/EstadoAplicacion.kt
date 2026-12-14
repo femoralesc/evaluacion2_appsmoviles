@@ -4,6 +4,12 @@ import java.math.BigInteger
 data class EstadoAplicacion(
     val usuarioActual: Usuario? = null,
     val errorAcceso: String? = null,
+    val errorRegistro: String? = null,
+    val resultadoRegistro: ResultadoRegistro? = null,
+    val registrosVecinos: List<RegistroVecino> = emptyList(),
+    val paginaRegistros: Int = 0,
+    val hayMasRegistros: Boolean = false,
+    val registrosConsultados: Boolean = false,
     val reservas: List<Reserva> = emptyList(),
     val movimientos: List<MovimientoFinanciero> = emptyList(),
     val desplazamientoMes: Int = 0,

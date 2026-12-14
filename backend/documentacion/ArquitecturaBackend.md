@@ -46,7 +46,7 @@ Cada servicio Spring Boot validará los tokens con Spring Security: firma asimé
 
 `VECINO`, `DIRECTIVA` y `TESORERIA` serán los roles de negocio. No se tomarán del cuerpo de una solicitud, de metadatos editables por el cliente ni del claim genérico `role` de Supabase. Si Usuarios no está disponible y no se puede comprobar el permiso, la operación responderá 503 sin modificar datos.
 
-Para la primera entrega se provisionarán cuentas de evaluación mediante un procedimiento administrativo reproducible; no se añadirá registro público ni cambio de roles desde la interfaz actual. Los identificadores `U-001` y las contraseñas de demostración de Android se reemplazarán al conectar el backend.
+La primera entrega provisionó tres cuentas de evaluación mediante un procedimiento administrativo. La ampliación para la entrega final incorpora [registro de vecinos y revisión por Directiva](../../documentacion/RegistroVecinos.md). Las solicitudes crean exclusivamente Vecinos pendientes. Para evaluación se acordó desactivar la confirmación por correo, manteniendo la aprobación obligatoria de Directiva.
 
 Esta decisión se apoya en la [autenticación por contraseña de Supabase](https://supabase.com/docs/guides/auth/passwords), sus [tokens JWT](https://supabase.com/docs/guides/auth/jwts) y la [validación JWT de Spring Security](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html). La distribución de responsabilidades es una decisión de este proyecto.
 

@@ -1,5 +1,7 @@
 # Servicio de Usuarios
 
+También implementa [registro de vecinos y aprobación por Directiva](../../documentacion/RegistroVecinos.md). Requiere la quinta migración y los ajustes de Auth descritos en esa guía. Las cuentas nuevas quedan bloqueadas hasta la aprobación.
+
 Aplicación Spring Boot 4.2.0, Java 17 y Maven Wrapper. Su puerto local es `8081`. Implementa sesiones mediante Supabase Auth, perfiles mediante Spring Data JPA y recepción de eventos y bandeja de avisos mediante JDBC sobre su esquema privado.
 
 ## Rutas implementadas

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,25 +36,35 @@ fun NavegacionAplicacion(modeloPrincipal: PrincipalViewModel) {
     val estado by modeloPrincipal.estadoAplicacion.collectAsStateWithLifecycle()
     val contexto = LocalContext.current
     val alcance = rememberCoroutineScope()
-    var accesoPendiente by remember { mutableStateOf<Pair<String,String>?>(null) }
+    var accionPendiente by remember { mutableStateOf<(suspend () -> Boolean)?>(null) }
+    var mostrandoRegistro by rememberSaveable { mutableStateOf(false) }
     var errorPermiso by remember { mutableStateOf<String?>(null) }
     val permiso = "android.permission.ACCESS_LOCAL_NETWORK"
     val solicitudPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permitido ->
-        val pendiente = accesoPendiente
-        accesoPendiente = null
-        if(permitido && pendiente!=null) alcance.launch { modeloPrincipal.iniciarSesion(pendiente.first,pendiente.second) }
+        val pendiente = accionPendiente
+        accionPendiente = null
+        if(permitido && pendiente!=null) alcance.launch { pendiente() }
         else errorPermiso = "Permite el acceso a la red local para conectar con el servidor de desarrollo."
+    }
+    suspend fun conPermiso(accion: suspend () -> Boolean): Boolean {
+        errorPermiso=null
+        if(Build.VERSION.SDK_INT>=37 && ConfiguracionBackend().requiereRedLocal() &&
+            ContextCompat.checkSelfPermission(contexto,permiso)!=PackageManager.PERMISSION_GRANTED) {
+            accionPendiente=accion; solicitudPermiso.launch(permiso); return false
+        }
+        return accion()
     }
     val usuario = estado.usuarioActual
     if(usuario==null) {
-        PantallaAcceso(mensajeError=errorPermiso ?: estado.errorAcceso,cargando=estado.cargando || accesoPendiente!=null,
+        if(mostrandoRegistro) PantallaRegistroVecino(cargando=estado.cargando || accionPendiente!=null,
+            error=errorPermiso ?: estado.errorRegistro, resultado=estado.resultadoRegistro,
+            alCambiarDatos={errorPermiso=null; modeloPrincipal.limpiarRegistro()},
+            alVolver={mostrandoRegistro=false; errorPermiso=null; modeloPrincipal.limpiarRegistro()},
+            alRegistrar={nombre,usuarioRegistro,correo,contrasena -> conPermiso { modeloPrincipal.registrarVecino(nombre,usuarioRegistro,correo,contrasena) }})
+        else PantallaAcceso(mensajeError=errorPermiso ?: estado.errorAcceso,cargando=estado.cargando || accionPendiente!=null,
             alCambiarDatos={errorPermiso=null;modeloPrincipal.limpiarErrorAcceso()},
-            alIngresar={nombre,contrasena->
-                if(nombre.isNotBlank() && contrasena.isNotBlank() && Build.VERSION.SDK_INT>=37 && ConfiguracionBackend().requiereRedLocal() &&
-                    ContextCompat.checkSelfPermission(contexto,permiso)!=PackageManager.PERMISSION_GRANTED) {
-                    accesoPendiente=nombre to contrasena;solicitudPermiso.launch(permiso);false
-                } else modeloPrincipal.iniciarSesion(nombre,contrasena)
-            })
+            alIngresar={nombre,contrasena -> conPermiso { modeloPrincipal.iniciarSesion(nombre,contrasena) }},
+            alCrearCuenta={mostrandoRegistro=true; errorPermiso=null; modeloPrincipal.limpiarRegistro()})
     } else key(usuario.id) { NavegacionSesion(modeloPrincipal) }
 }
 
@@ -155,7 +166,14 @@ private fun NavegacionSesion(modelo: PrincipalViewModel,controlador: NavHostCont
                         }
                     }
                 }
-                composable(RutasAplicacion.Perfil.ruta) { estado.usuarioActual?.let { PantallaPerfil(it,modelo::cerrarSesion) } }
+                composable(RutasAplicacion.Perfil.ruta) { estado.usuarioActual?.let { PantallaPerfil(it,modelo::cerrarSesion,
+                    {modelo.navegarA(RutasAplicacion.RegistrosVecinos)}) } }
+                composable(RutasAplicacion.RegistrosVecinos.ruta) {
+                    if(modelo.puedeAcceder(RutasAplicacion.RegistrosVecinos)) {
+                        LaunchedEffect(Unit) { modelo.actualizarRegistros() }
+                        PantallaRegistrosVecinos(estado,modelo::actualizarRegistros,modelo::cargarMasRegistros,modelo::volver,modelo::decidirRegistro)
+                    } else AccionNoDisponible(modelo::volver)
+                }
                 composable(RutasAplicacion.FormularioReserva.ruta) {
                     if(modelo.puedeAcceder(RutasAplicacion.FormularioReserva)) PantallaFormularioReserva(
                         estadoRemoto=estado,alConsultarFecha={ fecha -> modelo.consultarDisponibilidad(fecha);modelo.consultarFeriados(fecha) },

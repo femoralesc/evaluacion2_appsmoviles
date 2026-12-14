@@ -28,6 +28,10 @@
     }
   },
   "auth": {
-    "enable_signup": false
+    "enable_signup": true,
+    "email": {
+      "enable_signup": true,
+      "enable_confirmations": false
+    }
   }
 }

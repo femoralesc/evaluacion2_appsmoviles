@@ -24,7 +24,8 @@ public class ServicioSesiones {
     }
     public SesionIniciada iniciarSesion(SolicitudAcceso solicitud) {
         var perfil = perfiles.buscarPorNombreUsuario(solicitud.nombreUsuario().trim().toLowerCase(Locale.ROOT))
-            .filter(Perfil::estaActivo).orElseThrow(FalloServicio::accesoInvalido);
+            .orElseThrow(FalloServicio::accesoInvalido);
+        if (perfil.obtenerEstadoRegistro() == EstadoRegistro.APROBADA && !perfil.estaActivo()) throw FalloServicio.accesoInvalido();
         TokensSupabase tokens;
         try {
             tokens = autenticacion.iniciarSesion(perfil.obtenerCorreoAutenticacion(), solicitud.contrasena());
@@ -34,6 +35,13 @@ public class ServicioSesiones {
         }
         var idAutenticado = obtenerIdentidad(tokens);
         if (!perfil.obtenerIdUsuario().equals(idAutenticado)) throw FalloServicio.dependenciaNoDisponible();
+        if (perfil.obtenerEstadoRegistro() != EstadoRegistro.APROBADA) {
+            try { autenticacion.cerrarSesion(tokens.tokenAcceso()); } catch (FalloServicio ignorado) { }
+            // El estado solo se revela después de comprobar la contraseña y la identidad.
+            if (perfil.obtenerEstadoRegistro() == EstadoRegistro.PENDIENTE)
+                throw new FalloServicio(HttpStatus.FORBIDDEN, "CUENTA_PENDIENTE", "Tu cuenta está pendiente de aprobación por Directiva.");
+            throw new FalloServicio(HttpStatus.FORBIDDEN, "CUENTA_RECHAZADA", "Tu solicitud fue rechazada. Contacta con Directiva.");
+        }
         return crearSesion(tokens, servicioPerfiles.obtenerPerfilActivo(idAutenticado));
     }
     public SesionIniciada renovarSesion(SolicitudRenovacion solicitud) {

@@ -15,10 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.juntavecinal_grupox.model.Usuario
+import com.example.juntavecinal_grupox.model.RolUsuario
 import com.example.juntavecinal_grupox.ui.componentes.TituloSeccion
 
 @Composable
-fun PantallaPerfil(usuario: Usuario, alCerrarSesion: () -> Unit) {
+fun PantallaPerfil(usuario: Usuario, alCerrarSesion: () -> Unit, alRevisarVecinos: () -> Unit = {}) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -34,6 +35,9 @@ fun PantallaPerfil(usuario: Usuario, alCerrarSesion: () -> Unit) {
                 Text(usuario.rol.titulo, style = MaterialTheme.typography.titleMedium)
                 Text(usuario.rol.descripcion)
             }
+        }
+        if(usuario.rol == RolUsuario.DIRECTIVA) Button(onClick=alRevisarVecinos, modifier=Modifier.fillMaxWidth()) {
+            Text("Solicitudes de vecinos")
         }
         Button(onClick = alCerrarSesion, modifier = Modifier.fillMaxWidth()) {
             Text("Cerrar sesión")

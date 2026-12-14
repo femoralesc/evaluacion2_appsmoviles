@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @EnabledIfEnvironmentVariable(named = "USUARIOS_PROBAR_CONEXION_REAL", matches = "true")
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 class PruebasConexionPostgreSQL {
     @Autowired private DataSource fuenteDatos;
     @Autowired private RepositorioPerfiles perfiles;

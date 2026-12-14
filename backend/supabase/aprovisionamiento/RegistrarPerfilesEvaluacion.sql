@@ -20,8 +20,8 @@ begin
         raise exception 'Se requieren tres cuentas distintas de Auth con correo confirmado.';
     end if;
 
-    insert into usuarios.perfiles(id_usuario, nombre_usuario, nombre, correo_autenticacion, rol)
-    select a.id, c.nombre_usuario, c.nombre, lower(a.email), c.rol
+    insert into usuarios.perfiles(id_usuario, nombre_usuario, nombre, correo_autenticacion, rol, activo, estado_registro)
+    select a.id, c.nombre_usuario, c.nombre, lower(a.email), c.rol, true, 'APROBADA'
     from (
         values
             ('vecino', current_setting('evaluacion.correo_vecino', true), 'Vecino de evaluación', 'VECINO'),

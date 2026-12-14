@@ -33,6 +33,10 @@ public class ManejadorErrores {
     public ResponseEntity<ErrorApi> manejarBaseDatos(DataAccessException error) {
         return responder(HttpStatus.SERVICE_UNAVAILABLE, "DATOS_NO_DISPONIBLES", "Los datos no están disponibles. Inténtalo nuevamente.", Map.of());
     }
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorApi> manejarConcurrencia(Exception error) {
+        return responder(HttpStatus.CONFLICT, "REGISTRO_MODIFICADO", "La solicitud cambió. Actualiza la lista antes de volver a decidir.", Map.of());
+    }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorApi> manejarInesperado(Exception error) {
         return responder(HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_INTERNO", "No se pudo completar la operación.", Map.of());

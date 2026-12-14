@@ -1,5 +1,7 @@
 # APK firmado: instalación y demostración
 
+> Actualización final: para probar registro y aprobación instala `entregables/apk/junta-vecinal-registro-vecinos.apk` (**1.1-evaluacion**, código 2) con `adb install -r`. Conserva la firma y el identificador anteriores. Sigue también [Registro de vecinos](RegistroVecinos.md). El APK `junta-vecinal-telefono.apk` descrito en esta guía corresponde a la entrega 1.0 anterior.
+
 Para la presentación desde el notebook de marti, sigue la [guía paso a paso para el teléfono](PresentacionTelefono.md). Las comprobaciones realizadas con los servicios reales están en [Resultados del notebook](ResultadosNotebook.md).
 
 ## Archivo que se comparte

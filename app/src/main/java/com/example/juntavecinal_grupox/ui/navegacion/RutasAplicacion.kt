@@ -9,6 +9,7 @@ sealed class RutasAplicacion (val ruta: String) {
     data object Finanzas : RutasAplicacion(ruta = "finance_page")
 
     data object Avisos : RutasAplicacion(ruta = "avisos")
+    data object RegistrosVecinos : RutasAplicacion(ruta = "registros_vecinos")
 
     data object Perfil : RutasAplicacion(ruta = "profile_page")
 

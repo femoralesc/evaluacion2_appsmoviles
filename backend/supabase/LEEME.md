@@ -1,5 +1,7 @@
 # Base de datos de Junta Vecinal
 
+> Ampliación final: se aplicó la quinta migración `20261214202335_agregar_aprobacion_vecinos.sql`, que conserva las cuentas existentes y añade aprobación de vecinos. La [guía de registro](../../documentacion/RegistroVecinos.md) describe el modo de evaluación acordado: altas permitidas, sin confirmación de correo y con aprobación de Directiva. Las menciones a registro desactivado de la entrega inicial se conservan como historial.
+
 La migración inicial está aplicada al proyecto `junta-vecinal`, referencia `bimieguphmedidadaskc`. La carpeta `migrations/` es la fuente versionada del esquema de los tres servicios. El servicio de Usuarios ya conecta a PostgreSQL y las tres cuentas de evaluación están provisionadas, con sus sesiones reales verificadas. El registro público de Auth se verificó desactivado.
 
 La segunda migración, `20261204000412_preparar_conexion_usuarios.sql`, prepara la identidad `conexion_usuarios` sin contraseña y sin permiso de inicio de sesión, limitada al esquema `usuarios`. La activación privada y la comprobación real están descritas en [Configurar Usuarios](../documentacion/ConfigurarServicioUsuarios.md).

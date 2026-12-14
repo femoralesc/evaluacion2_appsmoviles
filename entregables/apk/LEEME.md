@@ -1,6 +1,6 @@
 # APK para el teléfono Android
 
-Descarga [junta-vecinal-telefono.apk](junta-vecinal-telefono.apk) en el teléfono. En GitHub, abre el archivo y utiliza la opción de descargar el archivo original. Estará disponible en el repositorio después de incluir esta carpeta en el commit y hacer push.
+Descarga [junta-vecinal-registro-vecinos.apk](junta-vecinal-registro-vecinos.apk), versión **1.1-evaluacion**, código 2. Incluye registro de vecinos y revisión desde **Perfil → Solicitudes de vecinos** para Directiva. En GitHub estará disponible después del commit y push.
 
 **Esta entrega usa conexión por USB.** El teléfono ejecuta la aplicación y el computador ejecuta los tres microservicios Spring Boot. Supabase conserva la base de datos y la autenticación. Descargar el APK no pone en marcha el backend.
 
@@ -20,4 +20,12 @@ Necesitas Android 7.0 o posterior y un computador con Android SDK Platform Tools
 
 La [guía de instalación y demostración](../../documentacion/InstalarApk.md) explica la configuración del computador, la evidencia para el profesor, los reintentos y las otras opciones de conexión.
 
-La firma y la huella del archivo se documentan en `junta-vecinal-telefono.apk.json` y `junta-vecinal-telefono.apk.sha256`. Estos archivos son públicos y no contienen contraseñas. La clave privada de firma no se incluye en esta carpeta.
+La firma y la huella se documentan en `junta-vecinal-registro-vecinos.apk.json` y `junta-vecinal-registro-vecinos.apk.sha256`. Son públicos y no contienen contraseñas. La clave privada sigue fuera de Git. La firma y el identificador coinciden con los del APK anterior.
+
+Instala la actualización sin borrar los datos:
+
+```powershell
+adb install -r entregables/apk/junta-vecinal-registro-vecinos.apk
+```
+
+La [guía de registro](../../documentacion/RegistroVecinos.md) explica los ajustes de Auth y la prueba. `junta-vecinal-telefono.apk` conserva la entrega anterior, versión 1.0.

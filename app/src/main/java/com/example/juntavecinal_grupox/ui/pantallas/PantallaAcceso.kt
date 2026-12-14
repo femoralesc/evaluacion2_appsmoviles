@@ -38,7 +38,8 @@ fun PantallaAcceso(
     mensajeError: String?,
     cargando: Boolean = false,
     alCambiarDatos: () -> Unit,
-    alIngresar: suspend (String, String) -> Boolean
+    alIngresar: suspend (String, String) -> Boolean,
+    alCrearCuenta: () -> Unit = {}
 ) {
     var nombreUsuario by rememberSaveable { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
@@ -109,6 +110,9 @@ fun PantallaAcceso(
                 Text("Ingresa con tu cuenta de la junta vecinal.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick=alCrearCuenta, enabled=!cargando, modifier=Modifier.fillMaxWidth()) {
+                    Text("Crear cuenta de vecino")
+                }
             }
         }
     }
