@@ -6,7 +6,7 @@ Para la presentación desde el notebook de marti, sigue la [guía paso a paso pa
 
 ## Archivo que se comparte
 
-La entrega descargable se encuentra en `entregables/apk/junta-vecinal-telefono.apk`. Esta carpeta se versiona para que el compañero pueda descargar el APK desde GitHub después del commit y push. El directorio temporal `app/build/` sigue excluido de Git.
+La entrega descargable se encuentra en `entregables/apk/junta-vecinal-telefono.apk`. Esta carpeta se versiona para que el compañero pueda descargar el APK desde GitHub después del commit y push. El directorio temporal `frontend/app/build/` sigue excluido de Git.
 
 Junto al APK hay un JSON con la versión, el tipo de conexión y la huella pública del certificado, y un archivo SHA-256 para comprobar que la descarga coincide. El almacén de firma y sus contraseñas permanecen fuera de Git.
 

@@ -8,19 +8,20 @@ plugins {
 fun textoConfiguracion(valor: String) = "\"" + valor.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 val direccionDesarrollo = providers.gradleProperty("DIRECCION_BACKEND").orElse("10.0.2.2")
 val direccionEvaluacion = providers.gradleProperty("DIRECCION_BACKEND").orElse("127.0.0.1")
+val raizRepositorio = rootProject.projectDir.parentFile
 val propiedadesFirma = Properties().apply {
-    providers.fileContents(rootProject.layout.projectDirectory.file("configuracion-firma.properties")).asText.orNull?.let { load(it.reader()) }
+    providers.fileContents(rootProject.layout.projectDirectory.file("../configuracion-firma.properties")).asText.orNull?.let { load(it.reader()) }
 }
 val datosFirmaCompletos = listOf("FIRMA_ALMACEN","FIRMA_ALIAS","FIRMA_CONTRASENA_ALMACEN","FIRMA_CONTRASENA_CLAVE").all {
     !propiedadesFirma.getProperty(it).isNullOrBlank() && propiedadesFirma.getProperty(it)!="COMPLETAR_LOCALMENTE"
 }
-val almacenFirma = propiedadesFirma.getProperty("FIRMA_ALMACEN")?.let { rootProject.file(it) }
+val almacenFirma = propiedadesFirma.getProperty("FIRMA_ALMACEN")?.let { raizRepositorio.resolve(it) }
 val comprobarFirmaEvaluacion = tasks.register("comprobarFirmaEvaluacion") {
     val preparada = datosFirmaCompletos
     val almacen = almacenFirma
     doLast {
         check(preparada && almacen?.isFile==true) {
-            "Prepara la firma privada con herramientas/PrepararFirmaEvaluacion.ps1 antes de generar el APK."
+            "Recupera la firma privada original en firma/ y configuracion-firma.properties, en la raíz del repositorio."
         }
     }
 }

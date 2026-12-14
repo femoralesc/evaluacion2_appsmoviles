@@ -95,7 +95,7 @@ $env:USUARIOS_PROBAR_SESIONES_REALES='true'
 Desde la raíz, con el JBR de Android Studio:
 
 ```powershell
-./gradlew.bat :app:testDebugUnitTest :app:lintDebug
+./frontend/gradlew.bat -p frontend :app:testDebugUnitTest :app:lintDebug
 ```
 
 La prueba de una cuenta nueva y la prueba visual deben registrarse por separado: los dobles de Auth y las transacciones revertidas no acreditan ese recorrido completo.

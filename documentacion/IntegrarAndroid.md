@@ -4,12 +4,12 @@ La aplicación usa las APIs de Usuarios, Reservas y Finanzas. El acceso, los per
 
 ## Organización
 
-- `app/src/main/java/com/example/juntavecinal_grupox/ui/`: pantallas Material 3 y navegación.
+- `frontend/app/src/main/java/com/example/juntavecinal_grupox/ui/`: pantallas Material 3 y navegación.
 - `viewmodel/PrincipalViewModel.kt`: estado, carga, errores, permisos de presentación y operaciones asíncronas.
 - `model/`: modelos de presentación, sesión y resultados paginados.
 - `repository/`: transporte HTTP, conversión de respuestas y repositorios de acceso, datos y avisos.
 
-Android continúa en `app/`; el traslado a `frontend/` sigue pendiente como tarea independiente. El backend permanece en `backend/`.
+El proyecto Android completo está en `frontend/`; su módulo está en `frontend/app/`. El backend permanece en `backend/`. Los comandos de esta guía se ejecutan desde la raíz del repositorio y usan `-p frontend` para seleccionar el proyecto Gradle.
 
 ## Configurar y ejecutar
 
@@ -21,18 +21,18 @@ Completa las configuraciones privadas de los tres microservicios y ejecútalos d
 
 Los puertos predeterminados son 8081 para Usuarios, 8080 para Reservas y 8082 para Finanzas. Comprueba `/actuator/health` en cada uno. La autenticación requiere las cuentas reales de evaluación de Supabase; las contraseñas anteriores de demostración ya no se utilizan.
 
-En Android Studio abre la raíz del repositorio, sincroniza Gradle y ejecuta la variante `debug`. Para compilar desde PowerShell utiliza el JBR de Android Studio y, desde la raíz:
+En Android Studio abre **`frontend/`**, sincroniza Gradle y ejecuta la variante `debug`. Para compilar desde PowerShell utiliza el JBR de Android Studio y, desde la raíz del repositorio:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug
+.\frontend\gradlew.bat -p frontend :app:assembleDebug
 ```
 
-La configuración de desarrollo usa `10.0.2.2`, que comunica el emulador Android con el computador anfitrión. Por defecto no hay que editar direcciones para ese emulador. El APK de desarrollo se genera en `app/build/outputs/apk/debug/app-debug.apk`. El APK firmado de evaluación para un teléfono por USB se entrega por separado en `entregables/apk/junta-vecinal-telefono.apk`; consulta [Instalar el APK](InstalarApk.md).
+La configuración de desarrollo usa `10.0.2.2`, que comunica el emulador Android con el computador anfitrión. Por defecto no hay que editar direcciones para ese emulador. El APK de desarrollo se genera en `frontend/app/build/outputs/apk/debug/app-debug.apk`. El APK firmado de evaluación para un teléfono por USB se entrega por separado en `entregables/apk/junta-vecinal-telefono.apk`; consulta [Instalar el APK](InstalarApk.md).
 
 Para un teléfono conectado a la misma red utiliza la IP local del computador que ejecuta los servicios, por ejemplo:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug '-PDIRECCION_BACKEND=192.168.1.20'
+.\frontend\gradlew.bat -p frontend :app:assembleDebug '-PDIRECCION_BACKEND=192.168.1.20'
 ```
 
 La IP es un ejemplo: utiliza la del equipo anfitrión. Los servicios deben escuchar en una interfaz accesible por el teléfono y el firewall debe permitir sus puertos en esa red. Los servidores temporales de las pruebas se vinculan exclusivamente a localhost; no sirven para conectar un teléfono externo.
@@ -40,13 +40,13 @@ La IP es un ejemplo: utiliza la del equipo anfitrión. Los servicios deben escuc
 También puedes fijar las tres direcciones por separado al compilar:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug `
+.\frontend\gradlew.bat -p frontend :app:assembleDebug `
   '-PURL_USUARIOS=http://10.0.2.2:8081' `
   '-PURL_RESERVAS=http://10.0.2.2:8080' `
   '-PURL_FINANZAS=http://10.0.2.2:8082'
 ```
 
-Estas direcciones se incorporan a `BuildConfig`; no son secretos. Android no contiene contraseñas PostgreSQL, claves internas de servicio ni claves administrativas de Supabase. No copies los archivos privados del backend a `app/`.
+Estas direcciones se incorporan a `BuildConfig`; no son secretos. Android no contiene contraseñas PostgreSQL, claves internas de servicio ni claves administrativas de Supabase. No copies los archivos privados del backend a `frontend/app/`.
 
 HTTP local se permite en las variantes de desarrollo y evaluación. El cliente valida que ese HTTP use localhost o una dirección IPv4 privada; rechaza credenciales, parámetros y rutas en la URL base. La variante `release` requiere configurar las tres direcciones HTTPS y no utiliza por defecto las direcciones HTTP de desarrollo. La variante `evaluacion` está firmada con una clave propia, no es depurable y utiliza localhost con `adb reverse` para el teléfono por USB. La publicación en una tienda se prepara por separado.
 
@@ -105,7 +105,7 @@ Reservas, movimientos y avisos se consultan por páginas de 20 elementos, con bo
 Pruebas unitarias y APK de desarrollo, sin claves reales:
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+.\frontend\gradlew.bat -p frontend :app:testDebugUnitTest :app:assembleDebug
 ```
 
 Las pruebas comprueban permisos de presentación, conversión de fechas e importes exactos, paginación, renovación, cierre y cambios de sesión, disponibilidad y claves de reintento. El transporte se comprueba también con un servidor HTTP de pruebas y redirecciones rechazadas. Las pruebas antiguas dependientes de datos de demostración se sustituyeron por estas comprobaciones de la integración.
@@ -117,7 +117,7 @@ $env:ANDROID_PROBAR_MICROSERVICIOS = 'true'
 $env:ANDROID_USUARIOS_URL = 'http://127.0.0.1:8081'
 $env:ANDROID_RESERVAS_URL = 'http://127.0.0.1:8080'
 $env:ANDROID_FINANZAS_URL = 'http://127.0.0.1:8082'
-.\gradlew.bat :app:testDebugUnitTest --tests '*PruebasConexionBackend' --rerun-tasks
+.\frontend\gradlew.bat -p frontend :app:testDebugUnitTest --tests '*PruebasConexionBackend' --rerun-tasks
 Remove-Item Env:ANDROID_PROBAR_MICROSERVICIOS
 Remove-Item Env:ANDROID_USUARIOS_URL
 Remove-Item Env:ANDROID_RESERVAS_URL
@@ -135,7 +135,7 @@ python herramientas/ServidorPruebasAndroid.py
 En otra terminal, desde la raíz y con el emulador iniciado:
 
 ```powershell
-.\gradlew.bat :app:connectedDebugAndroidTest `
+.\frontend\gradlew.bat -p frontend :app:connectedDebugAndroidTest `
   '-Pandroid.testInstrumentationRunnerArguments.class=com.example.juntavecinal_grupox.PruebasFlujoRemoto' `
   '-Pandroid.testInstrumentationRunnerArguments.apiSimulada=true'
 ```

@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $raizProyecto = Split-Path -Parent $PSScriptRoot
 if(-not $RutaLogo) { $RutaLogo = Join-Path $raizProyecto 'entregables/identidad/logo-junta-vecinal-v1.png' }
-$carpetaRecursos = Join-Path $raizProyecto 'app/src/main/res'
+$carpetaRecursos = Join-Path $raizProyecto 'frontend/app/src/main/res'
 $logo = [System.Drawing.Bitmap]::FromFile((Resolve-Path -LiteralPath $RutaLogo).Path)
 
 function GuardarRecursoLogo {
@@ -60,5 +60,5 @@ try {
         GuardarRecursoLogo -Ruta (Join-Path $carpeta 'icono_aplicacion.png') -Lado $densidades[$densidad] -Proporcion 0.78 -ConFondo $true
         GuardarRecursoLogo -Ruta (Join-Path $carpeta 'icono_aplicacion_redondo.png') -Lado $densidades[$densidad] -Proporcion 0.72 -ConFondo $true -Redondo $true
     }
-    Write-Output 'Logo e iconos Android generados en app/src/main/res.'
+    Write-Output 'Logo e iconos Android generados en frontend/app/src/main/res.'
 } finally { $logo.Dispose() }

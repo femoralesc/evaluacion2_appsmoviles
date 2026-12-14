@@ -41,7 +41,7 @@ El proveedor es un servicio externo de calendario; su resultado no modifica regl
 Suite automática, lint y APK de desarrollo:
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+.\frontend\gradlew.bat -p frontend :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
 Esta etapa añade diez pruebas de repositorio y transporte y seis de ViewModel a las 52 anteriores. Comprueban contrato HTTP y ausencia de credenciales, años, datos nacionales y regionales, respuestas incoherentes, vigencia, reintentos, cancelación, cambios rápidos de fecha y cierre de sesión. Las pruebas por defecto usan un servidor local o respuestas simuladas, sin depender de Nager.Date ni de Supabase.
@@ -51,7 +51,7 @@ Comprobación opcional con el cliente de producción y la API real:
 ```powershell
 $env:ANDROID_PROBAR_API_FERIADOS='true'
 try {
-    .\gradlew.bat :app:testDebugUnitTest --tests '*PruebasConexionFeriados' --rerun-tasks
+    .\frontend\gradlew.bat -p frontend :app:testDebugUnitTest --tests '*PruebasConexionFeriados' --rerun-tasks
 } finally {
     Remove-Item Env:ANDROID_PROBAR_API_FERIADOS
 }
@@ -62,7 +62,7 @@ Consulta el año actual en Chile y el siguiente, sin crear ni modificar datos. S
 Cuatro pruebas de interfaz con un emulador iniciado, sin necesitar un proveedor externo ni los microservicios:
 
 ```powershell
-.\gradlew.bat :app:connectedDebugAndroidTest `
+.\frontend\gradlew.bat -p frontend :app:connectedDebugAndroidTest `
   '-Pandroid.testInstrumentationRunnerArguments.class=com.example.juntavecinal_grupox.PruebasInterfazFeriados'
 ```
 

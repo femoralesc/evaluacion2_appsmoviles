@@ -69,7 +69,7 @@ La misma operación y contenido conservan su `Idempotency-Key` aunque se reconst
 Desde la raíz, con el JBR de Android Studio configurado como `JAVA_HOME`:
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+.\frontend\gradlew.bat -p frontend :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
 Las pruebas unitarias cubren restauración, vencimiento, reloj atrasado, separación de cuentas y servidores, permisos, eliminación, invalidación, recuperación de red, bloqueo de escrituras y persistencia de reintentos. Las pruebas de cambios de sesión comprueban además que un cambio de rol retire reservas anteriores aunque falle la recarga.
@@ -77,7 +77,7 @@ Las pruebas unitarias cubren restauración, vencimiento, reloj atrasado, separac
 Para verificar SQLite y Keystore en un emulador o dispositivo de pruebas:
 
 ```powershell
-.\gradlew.bat :app:connectedDebugAndroidTest `
+.\frontend\gradlew.bat -p frontend :app:connectedDebugAndroidTest `
   '-Pandroid.testInstrumentationRunnerArguments.class=com.example.juntavecinal_grupox.PruebasAlmacenamientoAndroid'
 ```
 
@@ -92,7 +92,7 @@ python herramientas/ServidorPruebasAndroid.py --permitir-control
 En otra terminal, con el emulador predeterminado y la configuración de desarrollo:
 
 ```powershell
-.\gradlew.bat :app:connectedDebugAndroidTest `
+.\frontend\gradlew.bat -p frontend :app:connectedDebugAndroidTest `
   '-Pandroid.testInstrumentationRunnerArguments.class=com.example.juntavecinal_grupox.PruebasCacheInterfaz' `
   '-Pandroid.testInstrumentationRunnerArguments.cacheSinConexion=true'
 ```

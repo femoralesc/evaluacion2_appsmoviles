@@ -68,4 +68,4 @@ La ampliación de pruebas encontró agotamiento de conexiones por contextos de S
 
 La revisión de Supabase completó sus comprobaciones de seguridad, rendimiento y salud. Sigue señalando la advertencia previa de [protección contra contraseñas filtradas desactivada](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection). No se modificaron permisos de RLS ni se expusieron las tablas de negocio.
 
-El traslado de Android a `frontend/` queda como una tarea separada. Los cambios no se han publicado mediante commit o push desde esta sesión.
+La reorganización posterior de Android está descrita en [Frontend Android](../frontend/LEEME.md). Este documento conserva los resultados de la etapa de registro; los cambios de aquella sesión quedaron preparados para revisión y publicación por el usuario.

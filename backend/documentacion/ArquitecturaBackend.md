@@ -201,4 +201,4 @@ Las reglas puras tendrán pruebas unitarias. Las rutas tendrán pruebas HTTP y l
 6. Entrega fiable y bandeja de avisos implementadas; Android consume las APIs y dispone de almacenamiento local con modo de consulta.
 7. API externa de feriados integrada en Android y APK de evaluación firmado; completar la comprobación de entrega en el teléfono físico y la evidencia operativa.
 
-La reorganización de Android en `frontend/` sigue pendiente y se hará como una tarea separada. No se moverán sus archivos ni se crearán recursos remotos como parte de este documento.
+El proyecto Android está organizado en [frontend/](../../frontend/LEEME.md), separado de los servicios de `backend/`. La reorganización conserva los servicios, sus archivos privados y el historial de migraciones existente.

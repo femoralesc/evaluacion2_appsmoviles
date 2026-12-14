@@ -6,7 +6,7 @@ Las secciones 1 a 8 corresponden a la preparación inicial. La sección 9 regist
 
 ## 1 Instrucciones y guía de instalación
 
-Se leyeron `AGENTS.md`, `documentacion/InstalarApk.md`, los scripts de comprobación y conexión y la configuración pública de los tres servicios. Se conservaron las convenciones del proyecto. Android continúa en su ubicación actual; el traslado a `frontend/` queda para después de verificar el teléfono.
+Se leyeron `AGENTS.md`, `documentacion/InstalarApk.md`, los scripts de comprobación y conexión y la configuración pública de los tres servicios. Se conservaron las convenciones del proyecto. Durante esa comprobación Android estaba en la raíz; su reorganización posterior está descrita en [Frontend Android](../frontend/LEEME.md).
 
 La [guía para la presentación](PresentacionTelefono.md) contiene los pasos de arranque, autorización USB, instalación, prueba por roles, comprobación SQL y recuperación de la conexión.
 

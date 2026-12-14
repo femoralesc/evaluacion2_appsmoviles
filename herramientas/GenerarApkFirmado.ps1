@@ -6,7 +6,8 @@
     [string]$UrlFinanzas,
     [string]$RutaJava = $env:JAVA_HOME,
     [string]$RutaSdk = $env:ANDROID_HOME,
-    [ValidatePattern('^[a-z0-9][a-z0-9-]*\.apk$')][string]$NombreArchivoEntrega
+    [ValidatePattern('^[a-z0-9][a-z0-9-]*\.apk$')][string]$NombreArchivoEntrega,
+    [switch]$SoloVerificar
 )
 $ErrorActionPreference = 'Stop'
 function EjecutarHerramientaSdk {
@@ -20,6 +21,8 @@ function EjecutarHerramientaSdk {
     return $salida
 }
 $raizProyecto = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$carpetaFrontend = Join-Path $raizProyecto 'frontend'
+if(-not (Test-Path -LiteralPath (Join-Path $carpetaFrontend 'gradlew.bat'))) { throw 'No se encontró el proyecto Android en frontend/.' }
 if(-not $RutaJava) { $RutaJava = Join-Path $env:ProgramFiles 'Android/Android Studio/jbr' }
 if(-not $RutaSdk) { $RutaSdk = Join-Path $env:LOCALAPPDATA 'Android/Sdk' }
 if(-not (Test-Path -LiteralPath (Join-Path $RutaJava 'bin/java.exe'))) { throw 'Indica -RutaJava o configura JAVA_HOME con el JBR de Android Studio.' }
@@ -28,7 +31,7 @@ $herramientasSdk = Get-ChildItem -LiteralPath (Join-Path $RutaSdk 'build-tools')
     Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 if(-not $herramientasSdk) { throw 'Instala Android SDK Build Tools o indica -RutaSdk.' }
 if(-not (Test-Path -LiteralPath (Join-Path $raizProyecto 'configuracion-firma.properties'))) {
-    throw 'Ejecuta primero herramientas/PrepararFirmaEvaluacion.ps1 o recupera tu firma privada desde el respaldo.'
+    throw 'Recupera la firma privada original y configuracion-firma.properties desde tu respaldo.'
 }
 $argumentosGradle = @(':app:assembleEvaluacion','--no-configuration-cache')
 if($Destino -eq 'ServidorHttps') {
@@ -58,19 +61,23 @@ if($Destino -eq 'ServidorHttps') {
     $argumentosGradle += "-PDIRECCION_BACKEND=$DireccionBackend"
 }
 $javaAnterior = $env:JAVA_HOME
-Push-Location $raizProyecto
+Push-Location $carpetaFrontend
 try {
     $env:JAVA_HOME = $RutaJava
     & .\gradlew.bat @argumentosGradle
     if($LASTEXITCODE -ne 0) { throw 'Falló la compilación del APK firmado.' }
-    $origenApk = Join-Path $raizProyecto 'app/build/outputs/apk/evaluacion/app-evaluacion.apk'
+    $origenApk = Join-Path $carpetaFrontend 'app/build/outputs/apk/evaluacion/app-evaluacion.apk'
     $verificacion = EjecutarHerramientaSdk -Ruta (Join-Path $herramientasSdk.FullName 'apksigner.bat') `
         -Argumentos @('verify','--verbose','--print-certs',$origenApk) -MensajeError 'La firma del APK no es válida.'
     if(($verificacion -join "`n") -match 'CN=Android Debug') { throw 'El APK utiliza una firma de desarrollo.' }
     $datosApk = EjecutarHerramientaSdk -Ruta (Join-Path $herramientasSdk.FullName 'aapt.exe') `
         -Argumentos @('dump','badging',$origenApk) -MensajeError 'No se pudo verificar el APK.'
     if(($datosApk -join "`n") -match 'application-debuggable') { throw 'La aplicación es depurable.' }
-    $metadatos = Get-Content -LiteralPath (Join-Path $raizProyecto 'app/build/outputs/apk/evaluacion/output-metadata.json') -Raw | ConvertFrom-Json
+    $metadatos = Get-Content -LiteralPath (Join-Path $carpetaFrontend 'app/build/outputs/apk/evaluacion/output-metadata.json') -Raw | ConvertFrom-Json
+    if($SoloVerificar) {
+        Write-Output "APK compilado y firma verificada: $origenApk"
+        return
+    }
     $nombreApk = if($Destino -eq 'Emulador') { 'junta-vecinal-emulador.apk' } else { 'junta-vecinal-telefono.apk' }
     if($NombreArchivoEntrega) { $nombreApk = $NombreArchivoEntrega }
     $carpetaEntrega = Join-Path $raizProyecto 'entregables/apk'

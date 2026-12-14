@@ -8,7 +8,7 @@ El backend comparte repositorio con Android y se organiza por microservicios Spr
 | [Reservas](servicio-reservas/LEEME.md) | 8080 | Solicitudes, disponibilidad, edición, cancelación y decisiones de Directiva implementadas; comunicación real con Usuarios comprobada |
 | [Finanzas](servicio-finanzas/LEEME.md) | 8082 | Movimientos, pagos de reservas aprobadas y resúmenes implementados; persistencia y comunicación con Usuarios y Reservas comprobadas |
 
-La entrega de eventos desde Reservas y Finanzas y la bandeja de avisos en Usuarios están implementadas y comprobadas. Android consume estas APIs y dispone de sesión y caché local cifradas para consulta sin conexión. La [API externa de feriados](../documentacion/ApiFeriados.md) se consume directamente desde Android. El [APK firmado de evaluación](../documentacion/InstalarApk.md) se entrega en `entregables/apk/`, para un teléfono conectado por USB al computador con los servicios. Android continúa en su ubicación actual; su traslado a `frontend/` se hará por separado.
+La entrega de eventos desde Reservas y Finanzas y la bandeja de avisos en Usuarios están implementadas y comprobadas. Android consume estas APIs y dispone de sesión y caché local cifradas para consulta sin conexión. La [API externa de feriados](../documentacion/ApiFeriados.md) se consume directamente desde Android. El [APK firmado de evaluación](../documentacion/InstalarApk.md) se entrega en `entregables/apk/`, para un teléfono conectado por USB al computador con los servicios. El proyecto Android está organizado por separado en [frontend/](../frontend/LEEME.md).
 
 ## Ejecución
 
