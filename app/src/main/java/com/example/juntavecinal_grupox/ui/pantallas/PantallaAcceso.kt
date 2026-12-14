@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.juntavecinal_grupox.ui.componentes.LogoAplicacion
 
 @Composable
 fun PantallaAcceso(
@@ -64,6 +65,7 @@ fun PantallaAcceso(
                 modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                LogoAplicacion(modifier=Modifier.align(Alignment.CenterHorizontally))
                 Text("Junta Vecinal", style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.primary)
                 Text("Población Zaror", style = MaterialTheme.typography.titleMedium)

@@ -14,10 +14,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.example.juntavecinal_grupox.model.EstadoReserva
 import com.example.juntavecinal_grupox.model.RolUsuario
 import com.example.juntavecinal_grupox.ui.componentes.TarjetaResumen
+import com.example.juntavecinal_grupox.ui.componentes.LogoAplicacion
 import com.example.juntavecinal_grupox.ui.componentes.formatearPesos
 import com.example.juntavecinal_grupox.model.EstadoAplicacion
 
@@ -46,13 +48,16 @@ fun PantallaInicio(
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Hola, ${estadoAplicacion.usuarioActual?.nombre.orEmpty()}", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    estadoAplicacion.perfilActivo.titulo,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Row(horizontalArrangement=Arrangement.spacedBy(12.dp), verticalAlignment=Alignment.CenterVertically) {
+                LogoAplicacion(tamano=64.dp)
+                Column(modifier=Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Hola, ${estadoAplicacion.usuarioActual?.nombre.orEmpty()}", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        estadoAplicacion.perfilActivo.titulo,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 

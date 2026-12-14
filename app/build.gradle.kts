@@ -36,8 +36,8 @@ android {
         applicationId = "com.example.juntavecinal_grupox"
         minSdk = 24
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "PERMITIR_HTTP_LOCAL", "false")

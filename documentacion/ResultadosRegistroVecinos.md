@@ -47,7 +47,9 @@ Estas son cuentas ficticias creadas por la prueba optativa, no cuentas originale
 
 Las credenciales de prueba están únicamente en `.ejecucion-local/cuentas-registro-a68c048b.properties`, ignorado por Git. No se reproducen en esta guía. La evidencia se consulta con el SQL de [Registro de vecinos](RegistroVecinos.md).
 
-## APK actualizado
+## APK de la comprobación de registro: versión 1.1
+
+Los datos y la huella de esta sección corresponden al APK 1.1 comprobado durante el registro. El mismo archivo entregable se actualizó después a **1.2-evaluacion**, código 3, para incorporar el logo. La versión y huella vigentes están en `entregables/apk/junta-vecinal-registro-vecinos.apk.json` y `.sha256`; la evidencia funcional anterior se conserva como historial.
 
 - Archivo: `entregables/apk/junta-vecinal-registro-vecinos.apk`.
 - Identificador: `com.example.juntavecinal_grupox.evaluacion`.

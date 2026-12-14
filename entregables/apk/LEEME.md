@@ -1,6 +1,6 @@
 # APK para el teléfono Android
 
-Descarga [junta-vecinal-registro-vecinos.apk](junta-vecinal-registro-vecinos.apk), versión **1.1-evaluacion**, código 2. Incluye registro de vecinos y revisión desde **Perfil → Solicitudes de vecinos** para Directiva. En GitHub estará disponible después del commit y push.
+Descarga [junta-vecinal-registro-vecinos.apk](junta-vecinal-registro-vecinos.apk), versión **1.2-evaluacion**, código 3. Incluye el logo en el acceso, el inicio y el icono instalado, además del registro de vecinos y revisión desde **Perfil → Solicitudes de vecinos** para Directiva. En GitHub estará disponible después del commit y push.
 
 **Esta entrega usa conexión por USB.** El teléfono ejecuta la aplicación y el computador ejecuta los tres microservicios Spring Boot. Supabase conserva la base de datos y la autenticación. Descargar el APK no pone en marcha el backend.
 

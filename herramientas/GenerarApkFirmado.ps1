@@ -5,7 +5,8 @@
     [string]$UrlReservas,
     [string]$UrlFinanzas,
     [string]$RutaJava = $env:JAVA_HOME,
-    [string]$RutaSdk = $env:ANDROID_HOME
+    [string]$RutaSdk = $env:ANDROID_HOME,
+    [ValidatePattern('^[a-z0-9][a-z0-9-]*\.apk$')][string]$NombreArchivoEntrega
 )
 $ErrorActionPreference = 'Stop'
 function EjecutarHerramientaSdk {
@@ -71,6 +72,7 @@ try {
     if(($datosApk -join "`n") -match 'application-debuggable') { throw 'La aplicación es depurable.' }
     $metadatos = Get-Content -LiteralPath (Join-Path $raizProyecto 'app/build/outputs/apk/evaluacion/output-metadata.json') -Raw | ConvertFrom-Json
     $nombreApk = if($Destino -eq 'Emulador') { 'junta-vecinal-emulador.apk' } else { 'junta-vecinal-telefono.apk' }
+    if($NombreArchivoEntrega) { $nombreApk = $NombreArchivoEntrega }
     $carpetaEntrega = Join-Path $raizProyecto 'entregables/apk'
     New-Item -ItemType Directory -Path $carpetaEntrega -Force | Out-Null
     $archivoEntrega = Join-Path $carpetaEntrega $nombreApk
