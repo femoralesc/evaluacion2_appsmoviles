@@ -1,0 +1,149 @@
+1
+00:00:00,000 --> 00:00:14,000
+Una comunidad conectada
+Recorrido funcional: desde crear un vecino hasta registrar su pago y comprobar los datos en Supabase.
+
+2
+00:00:14,000 --> 00:00:28,000
+Entorno de esta evidencia
+Emulador Android con variante debug del mismo código. Usuarios: 8081 · Reservas: 8080 · Finanzas: 8082. Las tres API utilizan Supabase.
+
+3
+00:00:28,000 --> 00:00:42,400
+Crear un vecino de prueba
+La aplicación instalada se comunica con Usuarios, Reservas y Finanzas reales.
+
+4
+00:00:42,400 --> 00:00:54,200
+Datos ficticios, contraseña protegida
+El rol de la solicitud es siempre Vecino. En evaluación no se exige confirmar el correo.
+
+5
+00:00:54,200 --> 00:01:01,200
+Cuenta pendiente de Directiva
+El registro crea la identidad en Supabase Auth y un perfil todavía inactivo.
+
+6
+00:01:01,200 --> 00:01:09,000
+Directiva revisa las cuentas
+Sesión real de Directiva. La autenticación se omite en la grabación para proteger las credenciales.
+
+7
+00:01:09,000 --> 00:01:16,520
+Revisión del vecino solicitado
+La cuenta de prueba aparece pendiente; Directiva verifica su pertenencia a la comunidad.
+
+8
+00:01:16,520 --> 00:01:33,200
+Aprobar el acceso del vecino
+Solo Directiva puede tomar esta decisión. El perfil conserva el rol Vecino.
+
+9
+00:01:33,200 --> 00:01:38,200
+Aprobación registrada
+El backend guarda quién revisó la cuenta, la fecha y la nueva versión del perfil.
+
+10
+00:01:38,200 --> 00:01:48,600
+El vecino aprobado ya puede ingresar
+La sesión se valida contra Usuarios y recupera los datos reales del servidor.
+
+11
+00:01:48,600 --> 00:01:58,320
+Consulta real de feriados
+Nager.Date informa el feriado de Chile para la fecha seleccionada. La solicitud sigue permitida.
+
+12
+00:01:58,320 --> 00:02:07,640
+Elegir un bloque disponible
+La disponibilidad procede de Reservas. La solicitud se identifica como evidencia del examen.
+
+13
+00:02:07,640 --> 00:02:14,640
+Reserva pendiente creada
+La solicitud ya está persistida con el identificador del vecino. Directiva debe aprobarla.
+
+14
+00:02:14,640 --> 00:02:27,120
+Directiva revisa el arriendo
+Se localiza la reserva de esta demostración, sin modificar las demás solicitudes.
+
+15
+00:02:27,120 --> 00:02:34,120
+Reserva aprobada
+El backend valida el rol, la disponibilidad y la versión de la solicitud antes de aprobar.
+
+16
+00:02:34,120 --> 00:02:44,240
+Tesorería registra el pago
+Sesión real de Tesorería. Las credenciales del equipo no se muestran.
+
+17
+00:02:44,240 --> 00:02:57,040
+Ingreso de prueba: $15.000
+Es un registro contable de evaluación vinculado a una reserva aprobada; no efectúa un cobro bancario.
+
+18
+00:02:57,040 --> 00:03:05,760
+Pago guardado en Finanzas
+El movimiento queda asociado a la reserva y a Tesorería. La API impide pagar dos veces la misma reserva.
+
+19
+00:03:05,760 --> 00:03:12,760
+Resumen financiero actualizado
+Los importes mostrados proceden de la base de datos real y conservan los movimientos anteriores.
+
+20
+00:03:12,760 --> 00:03:19,360
+El vecino consulta su reserva
+El estado de aprobación y el pago provienen de los servicios de Reservas y Finanzas.
+
+21
+00:03:19,360 --> 00:03:35,520
+Avisos del proceso
+La aprobación y el pago generan notificaciones persistentes para el vecino.
+
+22
+00:03:35,520 --> 00:03:41,840
+Avisos marcados como leídos
+La lectura se guarda en Usuarios; no es solo un cambio visual del teléfono.
+
+23
+00:03:41,840 --> 00:03:48,840
+Transparencia para el vecino
+El vecino consulta el resumen de la comunidad y conserva los permisos de su rol.
+
+24
+00:03:48,840 --> 00:03:56,840
+Consulta sin conexión
+Se desconectaron los tres puertos del emulador. La aplicación recupera la copia local cifrada.
+
+25
+00:03:56,840 --> 00:04:03,840
+Los datos guardados son solo de consulta
+La pantalla advierte que la copia puede haber cambiado. Las operaciones requieren conexión.
+
+26
+00:04:03,840 --> 00:04:10,840
+Conexión restablecida
+El perfil y los datos se vuelven a validar con el backend real.
+
+27
+00:04:10,840 --> 00:04:16,840
+Recorrido funcional completado
+A continuación se contrastan el vecino, la reserva, el pago y los avisos con PostgreSQL en Supabase.
+
+28
+00:04:16,840 --> 00:04:28,840
+Los datos quedaron en Supabase
+El visor ejecuta consultas SQL de solo lectura con conexión TLS. Contrastamos el mismo vecino, su reserva aprobada, el pago de $15.000 y sus avisos.
+
+29
+00:04:28,840 --> 00:05:37,720
+Comprobación SQL real en Supabase
+Perfil aprobado · Reserva aprobada · Ingreso de Tesorería · Avisos y lectura. Visor local de evidencias, sin credenciales en pantalla.
+
+30
+00:05:37,720 --> 00:05:52,720
+Recorrido completo verificado
+Vecino aprobado, reserva aprobada y pagada, avisos consultados y lectura persistida. Se comprobó el caché sin conexión y la recuperación al reconectar.

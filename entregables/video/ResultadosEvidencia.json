@@ -1,0 +1,151 @@
+{
+  "perfil": {
+    "consulta": "perfil",
+    "origen": "Supabase PostgreSQL real",
+    "proyecto": "bimieguphmedidadaskc",
+    "consultadoEn": "2026-12-15T02:33:41.020044+00:00",
+    "sql": "SELECT p.id_usuario, p.nombre_usuario, p.nombre, p.rol,\n p.estado_registro, p.activo, r.nombre AS revisado_por, p.revisado_en, p.version\nFROM usuarios.perfiles p\nLEFT JOIN usuarios.perfiles r ON r.id_usuario = p.revisado_por\nWHERE p.nombre_usuario = %s;",
+    "parametros": [
+      "examen.vecino.202612142309"
+    ],
+    "columnas": [
+      "id_usuario",
+      "nombre_usuario",
+      "nombre",
+      "rol",
+      "estado_registro",
+      "activo",
+      "revisado_por",
+      "revisado_en",
+      "version"
+    ],
+    "filas": [
+      {
+        "id_usuario": "08a31817-ff9d-460c-beb8-551fa6bb60ad",
+        "nombre_usuario": "examen.vecino.202612142309",
+        "nombre": "Vecino de prueba Examen Final",
+        "rol": "VECINO",
+        "estado_registro": "APROBADA",
+        "activo": true,
+        "revisado_por": "Directiva de evaluación",
+        "revisado_en": "2026-12-15 02:29:36.981576+00:00",
+        "version": 1
+      }
+    ],
+    "soloLectura": true,
+    "sqlVisible": "SELECT p.id_usuario, p.nombre_usuario, p.nombre, p.rol,\n p.estado_registro, p.activo, r.nombre AS revisado_por, p.revisado_en, p.version\nFROM usuarios.perfiles p\nLEFT JOIN usuarios.perfiles r ON r.id_usuario = p.revisado_por\nWHERE p.nombre_usuario = 'examen.vecino.202612142309';"
+  },
+  "reserva": {
+    "consulta": "reserva",
+    "origen": "Supabase PostgreSQL real",
+    "proyecto": "bimieguphmedidadaskc",
+    "consultadoEn": "2026-12-15T02:33:58.910135+00:00",
+    "sql": "SELECT id, id_solicitante, nombre_solicitante, fecha, hora,\n motivo, estado, version, creada_en\nFROM reservas.solicitudes WHERE motivo = %s;",
+    "parametros": [
+      "Examen final - Taller vecinal 202612142309"
+    ],
+    "columnas": [
+      "id",
+      "id_solicitante",
+      "nombre_solicitante",
+      "fecha",
+      "hora",
+      "motivo",
+      "estado",
+      "version",
+      "creada_en"
+    ],
+    "filas": [
+      {
+        "id": "1550ca9f-696a-4bea-8959-251d3487d6cf",
+        "id_solicitante": "08a31817-ff9d-460c-beb8-551fa6bb60ad",
+        "nombre_solicitante": "Vecino de prueba Examen Final",
+        "fecha": "2026-12-25",
+        "hora": "13:00:00",
+        "motivo": "Examen final - Taller vecinal 202612142309",
+        "estado": "APROBADA",
+        "version": 1,
+        "creada_en": "2026-12-15 02:30:34.141526+00:00"
+      }
+    ],
+    "soloLectura": true,
+    "sqlVisible": "SELECT id, id_solicitante, nombre_solicitante, fecha, hora,\n motivo, estado, version, creada_en\nFROM reservas.solicitudes WHERE motivo = 'Examen final - Taller vecinal 202612142309';"
+  },
+  "pago": {
+    "consulta": "pago",
+    "origen": "Supabase PostgreSQL real",
+    "proyecto": "bimieguphmedidadaskc",
+    "consultadoEn": "2026-12-15T02:34:15.009248+00:00",
+    "sql": "SELECT id, id_reserva, id_registrador, titulo, categoria,\n monto_en_pesos, tipo, fecha, creado_en\nFROM finanzas.movimientos WHERE id_reserva = %s;",
+    "parametros": [
+      "1550ca9f-696a-4bea-8959-251d3487d6cf"
+    ],
+    "columnas": [
+      "id",
+      "id_reserva",
+      "id_registrador",
+      "titulo",
+      "categoria",
+      "monto_en_pesos",
+      "tipo",
+      "fecha",
+      "creado_en"
+    ],
+    "filas": [
+      {
+        "id": "73d57a2a-ffb9-4112-84b4-3e95dd60f608",
+        "id_reserva": "1550ca9f-696a-4bea-8959-251d3487d6cf",
+        "id_registrador": "238ff8c1-d99e-4c56-a040-b9a1ab5a0d23",
+        "titulo": "Arriendo · Examen final - Taller vecinal 202612142309",
+        "categoria": "Pago de arriendo",
+        "monto_en_pesos": 15000,
+        "tipo": "INGRESO",
+        "fecha": "2026-12-14",
+        "creado_en": "2026-12-15 02:31:55.566589+00:00"
+      }
+    ],
+    "soloLectura": true,
+    "sqlVisible": "SELECT id, id_reserva, id_registrador, titulo, categoria,\n monto_en_pesos, tipo, fecha, creado_en\nFROM finanzas.movimientos WHERE id_reserva = '1550ca9f-696a-4bea-8959-251d3487d6cf';"
+  },
+  "avisos": {
+    "consulta": "avisos",
+    "origen": "Supabase PostgreSQL real",
+    "proyecto": "bimieguphmedidadaskc",
+    "consultadoEn": "2026-12-15T02:34:31.130649+00:00",
+    "sql": "SELECT a.id, a.titulo, a.mensaje, a.creado_en, a.leido_en\nFROM usuarios.avisos a\nJOIN usuarios.perfiles p ON p.id_usuario = a.id_destinatario\nWHERE p.nombre_usuario = %s ORDER BY a.creado_en;",
+    "parametros": [
+      "examen.vecino.202612142309"
+    ],
+    "columnas": [
+      "id",
+      "titulo",
+      "mensaje",
+      "creado_en",
+      "leido_en"
+    ],
+    "filas": [
+      {
+        "id": "c47cd224-4c50-4c8c-94d4-7c8e984d6ac5",
+        "titulo": "Reserva solicitada",
+        "mensaje": "Reserva solicitada para el 2026-12-25 a las 13:00. Motivo: Examen final - Taller vecinal 202612142309",
+        "creado_en": "2026-12-15 02:30:37.593811+00:00",
+        "leido_en": "2026-12-15 02:32:45.433619+00:00"
+      },
+      {
+        "id": "e7c36754-8380-4860-9f58-8d340b2e3a81",
+        "titulo": "Reserva aprobada",
+        "mensaje": "Reserva aprobada para el 2026-12-25 a las 13:00. Motivo: Examen final - Taller vecinal 202612142309",
+        "creado_en": "2026-12-15 02:31:13.088491+00:00",
+        "leido_en": "2026-12-15 02:32:45.433619+00:00"
+      },
+      {
+        "id": "bd628007-aa27-41fa-8b76-6f2989576d76",
+        "titulo": "Pago registrado",
+        "mensaje": "Se registró un pago de 15000 pesos. Arriendo · Examen final - Taller vecinal 202612142309",
+        "creado_en": "2026-12-15 02:31:59.970107+00:00",
+        "leido_en": "2026-12-15 02:32:45.433619+00:00"
+      }
+    ],
+    "soloLectura": true
+  }
+}

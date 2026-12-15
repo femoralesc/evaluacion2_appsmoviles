@@ -22,3 +22,6 @@ local.properties
 *.p12
 configuracion-local.properties
 /.ejecucion-local/
+
+# Grabación original con credenciales visibles; se publica únicamente la copia protegida.
+/entregables/video/Video Ejemplo.mp4

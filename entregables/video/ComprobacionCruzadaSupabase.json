@@ -1,0 +1,26 @@
+{
+  "origen": "Consulta real mediante el conector Supabase, independiente del visor local",
+  "proyecto": "bimieguphmedidadaskc",
+  "consultaSQL": "SELECT p.id_usuario,p.nombre_usuario,(u.id IS NOT NULL) AS identidad_auth_existe,p.rol,p.estado_registro,p.activo,d.nombre AS aprobado_por,r.id AS id_reserva,r.fecha,r.hora,r.estado AS estado_reserva,m.id AS id_pago,m.monto_en_pesos,m.tipo,t.rol AS rol_registrador,(SELECT count(*) FROM usuarios.avisos a WHERE a.id_destinatario=p.id_usuario) AS avisos,(SELECT count(*) FROM usuarios.avisos a WHERE a.id_destinatario=p.id_usuario AND a.leido_en IS NOT NULL) AS avisos_leidos FROM usuarios.perfiles p LEFT JOIN auth.users u ON u.id=p.id_usuario LEFT JOIN usuarios.perfiles d ON d.id_usuario=p.revisado_por JOIN reservas.solicitudes r ON r.id_solicitante=p.id_usuario JOIN finanzas.movimientos m ON m.id_reserva=r.id JOIN usuarios.perfiles t ON t.id_usuario=m.id_registrador WHERE p.nombre_usuario='examen.vecino.202612142309' AND r.motivo='Examen final - Taller vecinal 202612142309';",
+  "filas": [
+    {
+      "id_usuario": "08a31817-ff9d-460c-beb8-551fa6bb60ad",
+      "nombre_usuario": "examen.vecino.202612142309",
+      "identidad_auth_existe": true,
+      "rol": "VECINO",
+      "estado_registro": "APROBADA",
+      "activo": true,
+      "aprobado_por": "Directiva de evaluación",
+      "id_reserva": "1550ca9f-696a-4bea-8959-251d3487d6cf",
+      "fecha": "2026-12-25",
+      "hora": "13:00:00",
+      "estado_reserva": "APROBADA",
+      "id_pago": "73d57a2a-ffb9-4112-84b4-3e95dd60f608",
+      "monto_en_pesos": 15000,
+      "tipo": "INGRESO",
+      "rol_registrador": "TESORERIA",
+      "avisos": 3,
+      "avisos_leidos": 3
+    }
+  ]
+}

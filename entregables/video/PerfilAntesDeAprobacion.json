@@ -1,0 +1,37 @@
+{
+  "perfil": {
+    "consulta": "perfil",
+    "origen": "Supabase PostgreSQL real",
+    "proyecto": "bimieguphmedidadaskc",
+    "consultadoEn": "2026-12-15T02:29:21.206324+00:00",
+    "sql": "SELECT p.id_usuario, p.nombre_usuario, p.nombre, p.rol,\n p.estado_registro, p.activo, r.nombre AS revisado_por, p.revisado_en, p.version\nFROM usuarios.perfiles p\nLEFT JOIN usuarios.perfiles r ON r.id_usuario = p.revisado_por\nWHERE p.nombre_usuario = %s;",
+    "parametros": [
+      "examen.vecino.202612142309"
+    ],
+    "columnas": [
+      "id_usuario",
+      "nombre_usuario",
+      "nombre",
+      "rol",
+      "estado_registro",
+      "activo",
+      "revisado_por",
+      "revisado_en",
+      "version"
+    ],
+    "filas": [
+      {
+        "id_usuario": "08a31817-ff9d-460c-beb8-551fa6bb60ad",
+        "nombre_usuario": "examen.vecino.202612142309",
+        "nombre": "Vecino de prueba Examen Final",
+        "rol": "VECINO",
+        "estado_registro": "PENDIENTE",
+        "activo": false,
+        "revisado_por": null,
+        "revisado_en": null,
+        "version": 0
+      }
+    ],
+    "soloLectura": true
+  }
+}

@@ -1,0 +1,152 @@
+[
+  {
+    "desdeSegundos": 0,
+    "hastaSegundos": 14.0,
+    "rotulo": "Una comunidad conectada\nRecorrido funcional: desde crear un vecino hasta registrar su pago y comprobar los datos en Supabase."
+  },
+  {
+    "desdeSegundos": 14.0,
+    "hastaSegundos": 28.0,
+    "rotulo": "Entorno de esta evidencia\nEmulador Android con variante debug del mismo código. Usuarios: 8081 · Reservas: 8080 · Finanzas: 8082. Las tres API utilizan Supabase."
+  },
+  {
+    "desdeSegundos": 28.0,
+    "hastaSegundos": 42.4,
+    "rotulo": "Crear un vecino de prueba\nLa aplicación instalada se comunica con Usuarios, Reservas y Finanzas reales."
+  },
+  {
+    "desdeSegundos": 42.4,
+    "hastaSegundos": 54.2,
+    "rotulo": "Datos ficticios, contraseña protegida\nEl rol de la solicitud es siempre Vecino. En evaluación no se exige confirmar el correo."
+  },
+  {
+    "desdeSegundos": 54.2,
+    "hastaSegundos": 61.2,
+    "rotulo": "Cuenta pendiente de Directiva\nEl registro crea la identidad en Supabase Auth y un perfil todavía inactivo."
+  },
+  {
+    "desdeSegundos": 61.2,
+    "hastaSegundos": 69.0,
+    "rotulo": "Directiva revisa las cuentas\nSesión real de Directiva. La autenticación se omite en la grabación para proteger las credenciales."
+  },
+  {
+    "desdeSegundos": 69.0,
+    "hastaSegundos": 76.52,
+    "rotulo": "Revisión del vecino solicitado\nLa cuenta de prueba aparece pendiente; Directiva verifica su pertenencia a la comunidad."
+  },
+  {
+    "desdeSegundos": 76.52,
+    "hastaSegundos": 93.19999999999999,
+    "rotulo": "Aprobar el acceso del vecino\nSolo Directiva puede tomar esta decisión. El perfil conserva el rol Vecino."
+  },
+  {
+    "desdeSegundos": 93.19999999999999,
+    "hastaSegundos": 98.19999999999999,
+    "rotulo": "Aprobación registrada\nEl backend guarda quién revisó la cuenta, la fecha y la nueva versión del perfil."
+  },
+  {
+    "desdeSegundos": 98.19999999999999,
+    "hastaSegundos": 108.6,
+    "rotulo": "El vecino aprobado ya puede ingresar\nLa sesión se valida contra Usuarios y recupera los datos reales del servidor."
+  },
+  {
+    "desdeSegundos": 108.6,
+    "hastaSegundos": 118.32,
+    "rotulo": "Consulta real de feriados\nNager.Date informa el feriado de Chile para la fecha seleccionada. La solicitud sigue permitida."
+  },
+  {
+    "desdeSegundos": 118.32,
+    "hastaSegundos": 127.63999999999999,
+    "rotulo": "Elegir un bloque disponible\nLa disponibilidad procede de Reservas. La solicitud se identifica como evidencia del examen."
+  },
+  {
+    "desdeSegundos": 127.63999999999999,
+    "hastaSegundos": 134.64,
+    "rotulo": "Reserva pendiente creada\nLa solicitud ya está persistida con el identificador del vecino. Directiva debe aprobarla."
+  },
+  {
+    "desdeSegundos": 134.64,
+    "hastaSegundos": 147.11999999999998,
+    "rotulo": "Directiva revisa el arriendo\nSe localiza la reserva de esta demostración, sin modificar las demás solicitudes."
+  },
+  {
+    "desdeSegundos": 147.11999999999998,
+    "hastaSegundos": 154.11999999999998,
+    "rotulo": "Reserva aprobada\nEl backend valida el rol, la disponibilidad y la versión de la solicitud antes de aprobar."
+  },
+  {
+    "desdeSegundos": 154.11999999999998,
+    "hastaSegundos": 164.23999999999998,
+    "rotulo": "Tesorería registra el pago\nSesión real de Tesorería. Las credenciales del equipo no se muestran."
+  },
+  {
+    "desdeSegundos": 164.23999999999998,
+    "hastaSegundos": 177.04,
+    "rotulo": "Ingreso de prueba: $15.000\nEs un registro contable de evaluación vinculado a una reserva aprobada; no efectúa un cobro bancario."
+  },
+  {
+    "desdeSegundos": 177.04,
+    "hastaSegundos": 185.76,
+    "rotulo": "Pago guardado en Finanzas\nEl movimiento queda asociado a la reserva y a Tesorería. La API impide pagar dos veces la misma reserva."
+  },
+  {
+    "desdeSegundos": 185.76,
+    "hastaSegundos": 192.76,
+    "rotulo": "Resumen financiero actualizado\nLos importes mostrados proceden de la base de datos real y conservan los movimientos anteriores."
+  },
+  {
+    "desdeSegundos": 192.76,
+    "hastaSegundos": 199.35999999999999,
+    "rotulo": "El vecino consulta su reserva\nEl estado de aprobación y el pago provienen de los servicios de Reservas y Finanzas."
+  },
+  {
+    "desdeSegundos": 199.35999999999999,
+    "hastaSegundos": 215.51999999999998,
+    "rotulo": "Avisos del proceso\nLa aprobación y el pago generan notificaciones persistentes para el vecino."
+  },
+  {
+    "desdeSegundos": 215.51999999999998,
+    "hastaSegundos": 221.83999999999997,
+    "rotulo": "Avisos marcados como leídos\nLa lectura se guarda en Usuarios; no es solo un cambio visual del teléfono."
+  },
+  {
+    "desdeSegundos": 221.83999999999997,
+    "hastaSegundos": 228.83999999999997,
+    "rotulo": "Transparencia para el vecino\nEl vecino consulta el resumen de la comunidad y conserva los permisos de su rol."
+  },
+  {
+    "desdeSegundos": 228.83999999999997,
+    "hastaSegundos": 236.83999999999997,
+    "rotulo": "Consulta sin conexión\nSe desconectaron los tres puertos del emulador. La aplicación recupera la copia local cifrada."
+  },
+  {
+    "desdeSegundos": 236.83999999999997,
+    "hastaSegundos": 243.83999999999997,
+    "rotulo": "Los datos guardados son solo de consulta\nLa pantalla advierte que la copia puede haber cambiado. Las operaciones requieren conexión."
+  },
+  {
+    "desdeSegundos": 243.83999999999997,
+    "hastaSegundos": 250.83999999999997,
+    "rotulo": "Conexión restablecida\nEl perfil y los datos se vuelven a validar con el backend real."
+  },
+  {
+    "desdeSegundos": 250.83999999999997,
+    "hastaSegundos": 256.84,
+    "rotulo": "Recorrido funcional completado\nA continuación se contrastan el vecino, la reserva, el pago y los avisos con PostgreSQL en Supabase."
+  },
+  {
+    "desdeSegundos": 256.84,
+    "hastaSegundos": 268.84,
+    "rotulo": "Los datos quedaron en Supabase\nEl visor ejecuta consultas SQL de solo lectura con conexión TLS. Contrastamos el mismo vecino, su reserva aprobada, el pago de $15.000 y sus avisos."
+  },
+  {
+    "desdeSegundos": 268.84,
+    "hastaSegundos": 337.71999999999997,
+    "rotulo": "Comprobación SQL real en Supabase\nPerfil aprobado · Reserva aprobada · Ingreso de Tesorería · Avisos y lectura. Visor local de evidencias, sin credenciales en pantalla."
+  },
+  {
+    "desdeSegundos": 337.71999999999997,
+    "hastaSegundos": 352.71999999999997,
+    "rotulo": "Recorrido completo verificado\nVecino aprobado, reserva aprobada y pagada, avisos consultados y lectura persistida. Se comprobó el caché sin conexión y la recuperación al reconectar."
+  }
+]
