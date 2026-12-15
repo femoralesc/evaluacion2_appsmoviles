@@ -2,6 +2,8 @@
 
 Aplicación Android con Material 3 para reservas de sede, finanzas y avisos. El backend tiene tres microservicios Spring Boot; Supabase proporciona autenticación y PostgreSQL, y Nager.Date el calendario de feriados.
 
+La [guía integral de la entrega final](entregables/README.md) reúne funcionalidades, arquitectura, explicación del código, instalación, recorrido para el profesor, pruebas y evidencias SQL y de video.
+
 ## APK para Android
 
 La entrega vigente está en [entregables/apk](entregables/apk/LEEME.md), con `junta-vecinal-registro-vecinos.apk` (**1.2-evaluacion**, código 3), firmado con la clave original. Incluye el registro de vecinos, aprobación de Directiva y el logo de la aplicación. Las instrucciones explican la conexión USB al computador que ejecuta los servicios.
